@@ -72,7 +72,9 @@
     }
     $('login').onclick = () => {
       secret = $('secret').value;
-      call('status', {secret}, state => { $('secret').value = ''; render(state); show('Setup unlocked.'); });
+      call('install', {secret}, () => call('status', {secret}, state => {
+        $('secret').value = ''; render(state); show('Setup unlocked.');
+      }));
     };
     $('save').onclick = () => {
       if (!confirm('Save these settings and restart the inactivity clock? Outstanding links will be invalidated.')) return;
@@ -89,11 +91,12 @@
         call('revoke', {secret}, state => { render(state); show('Release revoked.'); });
       }
     };
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    const kind = fragment.has('checkin') ? 'checkin' : fragment.has('verify') ? 'verify' : '';
-    if (kind) {
+    let kind = '';
+    google.script.url.getLocation(location => {
+      const fragment = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      kind = fragment.has('checkin') ? 'checkin' : fragment.has('verify') ? 'verify' : '';
+      if (!kind) return;
       const token = fragment.get(kind);
-      history.replaceState(null, '', location.pathname + location.search);
       $('action').hidden = false;
       $('actionTitle').textContent = kind === 'checkin' ? 'Confirm check-in' : 'Independent death verification';
       $('actionDescription').textContent = kind === 'checkin'
@@ -104,7 +107,7 @@
         if (!confirm(kind === 'checkin' ? 'Record your check-in?' : 'Publish this person’s wishes publicly? This cannot be undone for people who have already seen them.')) return;
         call(kind, {token}, result => { $('action').hidden = true; show(result.message); loadPublic(); });
       };
-    }
+    });
     function loadPublic() {
       call('public', {}, result => {
         $('public').hidden = !result.published;

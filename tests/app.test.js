@@ -8,6 +8,9 @@ function instance() {
   const props = {ADMIN_SECRET: 'a'.repeat(40)};
   const files = new Map();
   const sent = [];
+  const triggers = [];
+  let mailFailures = 0;
+  let failWrite = false;
   let serial = 0;
   let now = 1700000000000;
   class Clock extends Date {
@@ -30,7 +33,10 @@ function instance() {
       createFile: (name, content) => {
         const id = 'file-' + ++serial;
         const file = {
-          getId: () => id, setContent: value => { content = value; },
+          getId: () => id, setContent: value => {
+            if (failWrite) throw new Error('Drive unavailable');
+            content = value;
+          },
           getBlob: () => ({getDataAsString: () => content}), setTrashed() {}
         };
         files.set(id, file);
@@ -41,22 +47,30 @@ function instance() {
         return files.get(id);
       }
     },
-    GmailApp: {sendEmail: (...args) => sent.push(args)},
+    GmailApp: {sendEmail: (...args) => {
+      if (mailFailures > 0) { mailFailures--; throw new Error('Mail unavailable'); }
+      sent.push(args);
+    }},
     ScriptApp: {
-      getProjectTriggers: () => [],
-      newTrigger: () => ({timeBased() { return this; }, everyHours() { return this; }, create() {}}),
+      getProjectTriggers: () => triggers,
+      newTrigger: name => ({timeBased() { return this; }, everyHours() { return this; },
+        create() { triggers.push({getHandlerFunction: () => name}); }}),
       getService: () => ({getUrl: () => 'https://script.google.com/macros/s/test/exec'})
     }
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync('Code.gs', 'utf8'), context);
-  context.install_();
   const call = (action, data = {}) => context.request(action, data);
+  assert.throws(() => call('install', {secret: 'wrong'}), /Authentication/);
+  call('install', {secret: props.ADMIN_SECRET});
   const save = (extra = {}) => call('save', {
     secret: props.ADMIN_SECRET, ownerEmail: 'owner@example.com', verifierEmail: 'trusted@example.com',
     reminderDays: 2, inactiveDays: 5, dryRun: false, content: 'Private wishes', ...extra
   });
-  return {call, save, tick: () => context.tick_(), advance: days => { now += days * 86400000; }, sent, props};
+  return {
+    call, save, tick: () => context.tick_(), advance: days => { now += days * 86400000; }, sent, props, triggers,
+    failMail: count => { mailFailures = count; }, failDriveWrite: () => { failWrite = true; }
+  };
 }
 
 function tokenFrom(message, kind) {
@@ -114,4 +128,27 @@ test('dry run and missing verifier cannot publish', () => {
   app.tick();
   assert.equal(app.call('public').published, false);
   assert.throws(() => app.call('verify', {token: 'anything'}), /Invalid/);
+});
+
+test('installation is authenticated and idempotent', () => {
+  const app = instance();
+  app.call('install', {secret: app.props.ADMIN_SECRET});
+  assert.equal(app.triggers.length, 1);
+});
+
+test('failed delivery is retried and failed draft saves pause monitoring', () => {
+  const app = instance();
+  app.save();
+  app.advance(6);
+  app.failMail(2);
+  app.tick();
+  assert.equal(app.sent.length, 0);
+  app.tick();
+  assert.equal(app.sent.length, 2);
+  const verify = tokenFrom(app.sent[0][2], 'verify');
+  app.failDriveWrite();
+  assert.throws(() => app.save({content: 'Replacement'}), /Drive unavailable/);
+  assert.throws(() => app.call('verify', {token: verify}), /Invalid/);
+  app.tick();
+  assert.equal(app.call('public').published, false);
 });

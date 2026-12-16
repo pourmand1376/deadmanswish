@@ -10,6 +10,11 @@ function doGet() {
 // Only this entry point is exposed to the web client. Helpers ending in _ are private.
 function request(action, data) {
   data = data || {};
+  if (action === 'install') {
+    authenticate_(data.secret);
+    install_();
+    return {message: 'Instance initialized.'};
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -203,7 +208,7 @@ function send_(to, subject, body) {
   GmailApp.sendEmail(to, subject, body);
 }
 
-// Run once from the Apps Script editor after setting ADMIN_SECRET in Script Properties.
+// Initialize from the authenticated setup flow after setting ADMIN_SECRET.
 function install_() {
   const secret = properties_().getProperty(SECRET_KEY) || '';
   if (secret.length < 32) throw new Error('Set ADMIN_SECRET to a random secret of at least 32 characters first.');
