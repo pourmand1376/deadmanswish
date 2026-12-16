@@ -820,7 +820,9 @@ const PAGE_HTML = `<!DOCTYPE html>
     button.preview:hover { background: var(--bg); }
     .spacer { flex: 1; }
 
+    body.working button { cursor: progress; }
     #message {
+      pointer-events: none;
       position: fixed;
       left: 50%;
       bottom: 1.25rem;
@@ -885,7 +887,7 @@ const PAGE_HTML = `<!DOCTYPE html>
       </div>
     </section>
 
-    <form id="form">
+    <form id="form" novalidate>
       <section class="card">
         <div class="card-head">
           <h2>Letter</h2>
@@ -1225,22 +1227,49 @@ const PAGE_HTML = `<!DOCTYPE html>
       takeSnapshot();
     }
 
+    const WORKING = {save: 'Saving…', test: 'Sending…', testCheckin: 'Sending…', checkin: 'Checking in…', pause: 'Pausing…'};
+    const BUTTON = {save: 'save', test: 'test', testCheckin: 'testCheckin', checkin: 'checkin', pause: 'pause'};
+    let workingLabel = null;
+
+    function working(action) {
+      busy = !!action;
+      document.body.classList.toggle('working', busy);
+      document.querySelectorAll('button').forEach(button => { button.disabled = busy; });
+      if (workingLabel) {
+        workingLabel.button.textContent = workingLabel.text;
+        workingLabel = null;
+      }
+      const button = action && $(BUTTON[action]);
+      if (button && WORKING[action]) {
+        workingLabel = {button, text: button.textContent};
+        button.textContent = WORKING[action];
+      }
+      if (!busy) $('add').disabled = messages.length >= MAX_MESSAGES;
+    }
+
     function call(action, data, success) {
       if (busy) return;
-      busy = true;
+      show('');
+      working(action);
       google.script.run
-        .withSuccessHandler(state => { busy = false; success(state); })
+        .withSuccessHandler(state => { working(null); success(state); })
         .withFailureHandler(error => {
-          busy = false;
-          show(error && error.message ? error.message : 'Something went wrong.', true);
+          working(null);
+          show(error && error.message ? error.message : 'Something went wrong. Try again.', true);
         })
         .request(action, data || {});
     }
 
-    function requireSaved() {
-      if (!isDirty()) return true;
-      show('Save your edits first.', true);
-      return false;
+    // Buttons act on what is on screen, so unsaved edits are saved before the action runs.
+    function saveFirst(next) {
+      if (!isDirty()) {
+        next();
+        return;
+      }
+      call('save', payload(), state => {
+        render(state);
+        next();
+      });
     }
 
     $('chips').addEventListener('click', () => $('toInput').focus());
@@ -1293,39 +1322,37 @@ const PAGE_HTML = `<!DOCTYPE html>
       });
     };
 
-    $('test').onclick = () => {
-      if (!requireSaved()) return;
+    $('test').onclick = () => saveFirst(() => {
       call('test', {}, state => {
         render(state);
         show(state.message || 'Preview email sent.');
       });
-    };
+    });
 
-    $('testCheckin').onclick = () => {
-      if (!requireSaved()) return;
+    $('testCheckin').onclick = () => saveFirst(() => {
       call('testCheckin', {}, state => {
         render(state);
         show(state.message || 'Check-in email sent.');
       });
-    };
+    });
 
     $('checkin').onclick = () => {
-      if (!requireSaved()) return;
       if (phase === 'sent' && !confirm('Start the timer again? Email that already went out stays sent.')) return;
-      call('checkin', {}, state => {
-        render(state);
-        $('statusActions').classList.remove('due');
-        show(state.message || 'Checked in.');
+      saveFirst(() => {
+        call('checkin', {}, state => {
+          render(state);
+          $('statusActions').classList.remove('due');
+          show(state.message || 'Checked in.');
+        });
       });
     };
 
-    $('pause').onclick = () => {
-      if (!requireSaved()) return;
+    $('pause').onclick = () => saveFirst(() => {
       call('pause', {}, state => {
         render(state);
         show(state.message || 'Paused.');
       });
-    };
+    });
 
     function watchHash() {
       const api = window.google && google.script && google.script.url;

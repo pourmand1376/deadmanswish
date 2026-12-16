@@ -237,6 +237,31 @@ test('a second letter gets its own recipients', async () => {
   assert.deepEqual(stored, ['heir@example.com', 'other@example.com']);
 });
 
+test('editing the letter and pressing Save saves it, and shows it is working', async () => {
+  const backend = saved(server());
+  const page = await open(backend);
+  page.type('body', 'A new body.');
+  page.$('save').click();
+  assert.equal(page.$('save').textContent, 'Saving…');
+  assert.equal(page.$('save').disabled, true);
+  assert.equal(page.$('test').disabled, true);
+  await page.until(() => page.message() === 'Saved.');
+  assert.equal(page.$('save').textContent, 'Save');
+  assert.equal(page.$('save').disabled, false);
+  assert.equal(backend.request('status').messages[0].body, 'A new body.');
+});
+
+test('a bad address in Your email says so instead of failing quietly', async () => {
+  const backend = saved(server());
+  const page = await open(backend);
+  page.type('ownerEmail', 'not an email');
+  page.$('form').requestSubmit();
+  await page.until(() => /Your email/.test(page.message()));
+  assert.equal(page.$('message').classList.contains('error'), true);
+  assert.equal(page.$('save').disabled, false);
+  assert.equal(backend.request('status').ownerEmail, 'owner@example.com');
+});
+
 test('the timeline shows reminders and the send day', async () => {
   const page = await open(server());
   page.type('interval', '3, 19, 50');
@@ -260,13 +285,51 @@ test('both preview buttons email only you', async () => {
   assert.match(backend.sent[1].htmlBody, /Preview of your check-in email/);
 });
 
-test('previews wait until edits are saved', async () => {
+test('previews save your edits first, then send what is on screen', async () => {
   const backend = saved(server());
   const page = await open(backend);
   page.type('subject', 'Changed');
+  page.$('test').click();
+  await page.until(() => page.message().startsWith('Preview email sent'));
+  assert.deepEqual(page.calls, ['status', 'save', 'test']);
+  assert.equal(backend.request('status').messages[0].subject, 'Changed');
+  assert.equal(backend.sent[0].subject, 'Changed');
   page.$('testCheckin').click();
-  await page.settle();
-  assert.equal(page.message(), 'Save your edits first.');
-  assert.deepEqual(page.calls, ['status']);
+  await page.until(() => page.message().startsWith('Check-in email sent'));
+  assert.deepEqual(page.calls, ['status', 'save', 'test', 'testCheckin']);
+});
+
+test('a first preview works before you ever press Save', async () => {
+  const backend = server();
+  const page = await open(backend);
+  page.type('toInput', 'heir@example.com');
+  page.type('subject', 'Hello');
+  page.type('body', 'Take care.');
+  page.type('ownerEmail', 'owner@example.com');
+  page.$('test').click();
+  await page.until(() => page.message().startsWith('Preview email sent'));
+  assert.equal(backend.request('status').practice, true);
+  assert.deepEqual(backend.sent.map(mail => mail.to), ['owner@example.com']);
+});
+
+test('a preview with a mistake shows the mistake and sends nothing', async () => {
+  const backend = saved(server());
+  const page = await open(backend);
+  page.type('subject', '');
+  page.$('test').click();
+  await page.until(() => page.message().includes('needs a subject'));
+  assert.deepEqual(page.calls, ['status', 'save']);
   assert.equal(backend.sent.length, 0);
+});
+
+test("I'm OK with unsaved edits saves them and checks in", async () => {
+  const backend = saved(server());
+  backend.advance(10);
+  const page = await open(backend);
+  page.type('body', 'New words.');
+  page.$('checkin').click();
+  await page.until(() => page.message().startsWith('Checked in'));
+  const status = backend.request('status');
+  assert.equal(status.messages[0].body, 'New words.');
+  assert.equal(status.lastCheckin, backend.now());
 });
