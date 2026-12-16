@@ -26,18 +26,18 @@ This is not a legal will. Sent mail cannot be taken back. If Google locks or del
 
 ## How it compares
 
-| | Dead Man's Wish | [Dead Man's Switch](https://www.deadmansswitch.net/) (free) | [Google Inactive Account Manager](https://myaccount.google.com/inactive) |
-| --- | :---: | :---: | :---: |
-| You own your data | ✅ | ❌ | ✅ |
-| Free | ✅ | ✅ | ✅ |
-| Sends to other people | ✅ | ❌ | ✅ |
-| Multiple people | ✅ | ❌ | ✅ |
-| Multiple messages | ✅ | ❌ | ❌ |
-| Configure your own days | ✅ | ❌ | ❌ |
-| Sent from your own email address | ✅ | ❌ | ❌ |
-| Open source | ✅ | ❌ | ❌ |
+| | Dead Man's Wish | [Dead Man's Switch](https://www.deadmansswitch.net/) free | [Dead Man's Switch](https://www.deadmansswitch.net/pricing/) Premium | [Google Inactive Account Manager](https://myaccount.google.com/inactive) |
+| --- | :---: | :---: | :---: | :---: |
+| You own your data | ✅ | ❌ | ❌ | ✅ |
+| Free | ✅ | ✅ | ❌ | ✅ |
+| Sends to other people | ✅ | ❌ | ✅ | ✅ |
+| Multiple people | ✅ | ❌ | ✅ | ✅ |
+| Multiple messages | ✅ | ❌ | ✅ | ❌ |
+| Configure your own days | ✅ | ❌ | ✅ | ❌ |
+| Sent from your own email address | ✅ | ❌ | ❌ | ❌ |
+| Open source | ✅ | ❌ | ❌ | ❌ |
 
-Dead Man's Switch's free plan is one message, sent only to you, after a fixed 2 days. It is for testing. To send to other people, add more messages, or choose your days, you need [Premium](https://www.deadmansswitch.net/pricing/) at $2 a month, billed yearly. Google's option waits 3, 6, 12, or 18 months and sends one note. Checked in December 2026.
+Dead Man's Switch's free plan is one message, sent only to you, after a fixed 2 days. It is for testing. Premium is $2 a month, billed yearly, for up to 100 messages and 100 recipients. Google's option waits 3, 6, 12, or 18 months and sends one note. Checked in December 2026.
 
 ## Set it up
 
