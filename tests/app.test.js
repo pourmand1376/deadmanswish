@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-function instance() {
+function instance(source) {
   const props = {ADMIN_SECRET: 'a'.repeat(40)};
   const files = new Map();
   const sent = [];
@@ -59,7 +59,7 @@ function instance() {
     }
   };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync('Code.gs', 'utf8'), context);
+  vm.runInContext(fs.readFileSync(source, 'utf8'), context);
   const call = (action, data = {}) => context.request(action, data);
   assert.throws(() => call('install', {secret: 'wrong'}), /Authentication/);
   call('install', {secret: props.ADMIN_SECRET});
@@ -77,8 +77,25 @@ function tokenFrom(message, kind) {
   return new URL(message.match(/https:\/\/\S+/)[0]).hash.slice(kind.length + 2);
 }
 
-test('private content requires authentication and inactivity never publishes', () => {
-  const app = instance();
+test('single-file bundle is up to date and serves the original HTML', () => {
+  const bundle = fs.readFileSync('DeadMansWish.gs', 'utf8');
+  assert.equal(bundle, require('../build-single-file.js')());
+  let html;
+  const context = {
+    HtmlService: {createHtmlOutput: value => {
+      html = value;
+      return {setTitle: title => title};
+    }}
+  };
+  vm.createContext(context);
+  vm.runInContext(bundle, context);
+  assert.equal(context.doGet(), "Dead Man's Wish");
+  assert.equal(html, fs.readFileSync('Index.html', 'utf8'));
+});
+
+for (const source of ['Code.gs', 'DeadMansWish.gs']) {
+test(`${source}: private content requires authentication and inactivity never publishes`, () => {
+  const app = instance(source);
   app.save();
   assert.equal(app.call('public').published, false);
   assert.throws(() => app.call('preview', {secret: 'wrong'}), /Authentication/);
@@ -89,8 +106,8 @@ test('private content requires authentication and inactivity never publishes', (
   assert.throws(() => app.call('verify', {token: 'bad'}), /Invalid/);
 });
 
-test('check-in cancels verification and invalidates both capabilities', () => {
-  const app = instance();
+test(`${source}: check-in cancels verification and invalidates both capabilities`, () => {
+  const app = instance(source);
   const status = app.save();
   const checkin = new URL(status.checkinLink).hash.slice('#checkin='.length);
   app.advance(6);
@@ -102,8 +119,8 @@ test('check-in cancels verification and invalidates both capabilities', () => {
   assert.equal(app.call('public').published, false);
 });
 
-test('independent confirmation publishes one snapshot, which can be revoked', () => {
-  const app = instance();
+test(`${source}: independent confirmation publishes one snapshot, which can be revoked`, () => {
+  const app = instance(source);
   app.save();
   app.advance(6);
   app.tick();
@@ -116,8 +133,8 @@ test('independent confirmation publishes one snapshot, which can be revoked', ()
   assert.equal(app.call('public').published, false);
 });
 
-test('dry run and missing verifier cannot publish', () => {
-  const app = instance();
+test(`${source}: dry run and missing verifier cannot publish`, () => {
+  const app = instance(source);
   app.save({dryRun: true});
   app.advance(6);
   app.tick();
@@ -130,14 +147,14 @@ test('dry run and missing verifier cannot publish', () => {
   assert.throws(() => app.call('verify', {token: 'anything'}), /Invalid/);
 });
 
-test('installation is authenticated and idempotent', () => {
-  const app = instance();
+test(`${source}: installation is authenticated and idempotent`, () => {
+  const app = instance(source);
   app.call('install', {secret: app.props.ADMIN_SECRET});
   assert.equal(app.triggers.length, 1);
 });
 
-test('failed delivery is retried and failed draft saves pause monitoring', () => {
-  const app = instance();
+test(`${source}: failed delivery is retried and failed draft saves pause monitoring`, () => {
+  const app = instance(source);
   app.save();
   app.advance(6);
   app.failMail(2);
@@ -152,3 +169,4 @@ test('failed delivery is retried and failed draft saves pause monitoring', () =>
   app.tick();
   assert.equal(app.call('public').published, false);
 });
+}
