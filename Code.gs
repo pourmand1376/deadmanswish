@@ -301,19 +301,24 @@ function escapeHtml_(value) {
 }
 
 function letterPage_(subject, body, note) {
+  const sans = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
   const noteRow = note
-    ? '<tr><td style="padding:16px 28px 0;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;color:#0c6b58;">' + escapeHtml_(note) + '</td></tr>'
+    ? '<tr><td style="padding:0 0 14px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#e3f3f0;' + sans + 'font-size:13px;font-weight:700;color:#0f766e;">' + escapeHtml_(note) + '</span></td></tr>'
     : '';
-  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#e7eef3;">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e7eef3;border-collapse:collapse;">' +
-    '<tr><td style="background:#142033;padding:18px 24px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:18px;line-height:1.3;font-weight:700;color:#ffffff;">Dead Man&#39;s Wish</td></tr>' +
-    '<tr><td style="padding:24px 16px 36px;">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:10px;border-collapse:separate;">' +
+  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f2f4f7;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7;border-collapse:collapse;">' +
+    '<tr><td style="padding:32px 16px 48px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;border-spacing:0;">' +
+    '<tr><td style="padding:0 0 18px;' + sans + 'font-size:15px;font-weight:700;color:#121a2b;">' +
+    '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:8px;background:#121a2b;color:#ffffff;text-align:center;font-size:14px;margin-right:8px;">&#9993;</span>Dead Man&#39;s Wish</td></tr>' +
     noteRow +
-    '<tr><td style="padding:24px 28px 6px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#142033;">' + escapeHtml_(subject) + '</td></tr>' +
-    '<tr><td style="padding:8px 28px 28px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#142033;">' +
+    '<tr><td style="background:#ffffff;border:1px solid #e1e6ee;border-radius:16px;padding:32px 36px 36px;">' +
+    '<div style="' + sans + 'font-size:24px;line-height:1.3;font-weight:700;color:#121a2b;margin:0 0 18px;">' + escapeHtml_(subject) + '</div>' +
+    '<div style="font-family:Georgia,Times New Roman,serif;font-size:17px;line-height:1.7;color:#121a2b;">' +
     escapeHtml_(body).replace(/\n/g, '<br>') +
-    '</td></tr></table></td></tr></table></body></html>';
+    '</div></td></tr>' +
+    '<tr><td style="padding:18px 4px 0;' + sans + 'font-size:12px;line-height:1.5;color:#8a93a3;">This letter was written ahead of time and set to arrive if its writer stopped checking in.</td></tr>' +
+    '</table></td></tr></table></body></html>';
 }
 
 function send_(to, subject, body, html) {

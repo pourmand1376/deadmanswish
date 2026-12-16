@@ -7,209 +7,446 @@
   <title>Dead Man's Wish</title>
   <style>
     :root {
-      --bg: #e7eef3;
-      --ink: #142033;
-      --muted: #526074;
-      --line: #d3dee7;
+      --bg: #f2f4f7;
+      --ink: #121a2b;
+      --muted: #5b6578;
+      --faint: #8a93a3;
+      --line: #e1e6ee;
       --paper: #ffffff;
-      --me: #0c6b58;
-      --me-bg: #e5f5f0;
-      --them: #b45309;
-      --them-bg: #fff4e8;
-      --bar: #142033;
+      --accent: #2f45c8;
+      --accent-dark: #22349e;
+      --me: #0f766e;
+      --me-bg: #e3f3f0;
+      --them: #c2410c;
+      --them-bg: #fff0e6;
+      --letter: Georgia, "Iowan Old Style", "Times New Roman", serif;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body { min-height: 100%; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font: 16px/1.5 "Segoe UI", "Avenir Next", system-ui, sans-serif;
+      font: 16px/1.5 "Segoe UI", "Avenir Next", system-ui, -apple-system, sans-serif;
     }
-    .bar {
+    button { font: inherit; cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.5; }
+    input:focus, textarea:focus { outline: none; }
+    button:focus-visible, .seg:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .top {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    .top-inner {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 0.85rem 1rem;
       display: flex;
-      justify-content: space-between;
-      gap: 1.25rem;
       align-items: center;
-      background: var(--bar);
-      color: white;
-      padding: 0.9rem 1.25rem;
+      gap: 0.7rem;
     }
-    .brand strong { display: block; font-size: 1.05rem; }
-    .brand span { display: block; color: #c5d0dc; font-size: 0.88rem; margin-top: 0.1rem; }
-    .bar-actions { display: flex; gap: 0.45rem; align-items: center; }
-    .bar-actions button, .tools button, button.preview, .switcher button {
-      font: inherit;
-      cursor: pointer;
-      border-radius: 6px;
+    .mark {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 9px;
+      background: var(--ink);
+      display: grid;
+      place-items: center;
+      flex: none;
     }
-    #checkin {
-      background: white;
-      color: var(--ink);
-      border: 0;
-      padding: 0.45rem 0.8rem;
-      font-weight: 650;
-    }
-    .bar-actions.due #checkin { background: #fbbf24; }
-    #pause {
-      background: transparent;
-      color: white;
-      border: 1px solid #8aa0b5;
-      padding: 0.4rem 0.7rem;
-    }
-    .banner {
+    .brand { font-weight: 750; font-size: 1.05rem; letter-spacing: -0.01em; }
+
+    main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+    .intro { margin: 0.5rem 0 1.5rem; }
+    .intro h1 {
       margin: 0;
-      padding: 0.7rem 1.25rem;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .intro p { margin: 0.6rem 0 0; color: var(--muted); font-size: 1.05rem; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem 1.5rem;
+      margin: 0 0 1.5rem;
+      padding: 1.25rem 1.35rem;
+      background: var(--ink);
+      color: white;
+      border-radius: 16px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
       background: var(--me-bg);
       color: var(--me);
+      font-size: 0.8rem;
       font-weight: 700;
-      text-align: center;
     }
-    .banner.live { background: #ffedd5; color: #9a3412; }
-    .banner.paused { background: #dbe4ec; color: var(--ink); }
-    .banner.sent { background: var(--bar); color: white; }
-    main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
-    #message { margin: 0 0 0.9rem; color: var(--me); font-weight: 650; }
-    #message.warn { color: #9a3412; }
-    #message.error { color: #9f1239; }
-    .sheet {
+    .chip::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+    .status.live .chip { background: var(--them-bg); color: var(--them); }
+    .status.paused .chip, .status.sent .chip { background: #2a3550; color: #c9d2e3; }
+    #statusText { margin: 0.55rem 0 0; font-size: 1.35rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+    #statusSub { margin: 0.3rem 0 0; color: #b3bdd0; font-size: 0.92rem; }
+    .status-actions { display: flex; gap: 0.5rem; flex: none; }
+    #checkin {
+      border: 0;
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      padding: 0.7rem 1.15rem;
+      font-weight: 700;
+    }
+    #checkin:hover { background: #e9edf5; }
+    .status-actions.due #checkin { background: #fbbf24; box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3); }
+    #pause {
+      border: 1px solid #3d4a66;
+      border-radius: 10px;
+      background: transparent;
+      color: white;
+      padding: 0.7rem 1rem;
+    }
+    #pause:hover { background: #1d2740; }
+
+    .card {
       background: var(--paper);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 1rem 1rem 1.15rem;
+      border-radius: 16px;
+      margin: 0 0 1rem;
+      box-shadow: 0 1px 2px rgba(18, 26, 43, 0.04);
     }
-    .switcher { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.2rem; }
-    .switcher button, .tools button, button.preview {
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem 0;
+    }
+    .card-head h2 { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
+    .card-body { padding: 0.75rem 1.25rem 1.25rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .switcher { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .switcher button, .ghost {
+      border: 1px solid var(--line);
+      border-radius: 999px;
       background: white;
       color: var(--ink);
-      border: 1px solid #c5d2dc;
-      padding: 0.4rem 0.7rem;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.88rem;
     }
-    .switcher button.on { background: var(--ink); color: white; border-color: var(--ink); }
-    label.field { display: block; margin: 0.95rem 0 0; font-weight: 700; }
-    input, textarea {
+    .switcher button.on { background: var(--ink); border-color: var(--ink); color: white; }
+    .ghost:hover, .switcher button:hover:not(.on) { background: var(--bg); }
+    .ghost.danger { color: #b42318; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .row span { color: var(--faint); font-size: 0.9rem; }
+    .row input {
+      border: 0;
+      padding: 0.8rem 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      width: 100%;
+    }
+    #subject { font-weight: 650; }
+    .row:focus-within { border-bottom-color: var(--accent); }
+    textarea {
       display: block;
       width: 100%;
-      margin-top: 0.35rem;
+      min-height: 15rem;
+      margin-top: 0.9rem;
+      border: 0;
+      padding: 0;
+      resize: none;
+      overflow: hidden;
+      color: var(--ink);
+      background: transparent;
+      font: 1.08rem/1.7 var(--letter);
+    }
+    textarea::placeholder, .row input::placeholder { color: #b3bac6; }
+    .hint { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.88rem; }
+
+    .days input, .you input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      font: inherit;
       color: var(--ink);
       background: white;
-      border: 1px solid #c5d2dc;
-      border-radius: 6px;
-      padding: 0.65rem 0.75rem;
-      font: inherit;
-      font-weight: 400;
     }
-    textarea { min-height: 12rem; resize: vertical; }
-    input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    .hint { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+    .days input { font-size: 1.15rem; font-weight: 650; letter-spacing: 0.02em; }
+    .days input:focus, .you input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 69, 200, 0.15); }
+    label.field { display: block; font-weight: 650; font-size: 0.95rem; }
+    label.field input { margin-top: 0.4rem; }
+
     .steps {
-      margin: 0.75rem 0 0;
-      padding: 0.15rem 0 0.15rem 1.15rem;
-      border-left: 3px solid var(--me);
+      list-style: none;
+      display: flex;
+      margin: 1.4rem 0 0.2rem;
+      padding: 0;
+      position: relative;
+      z-index: 0;
     }
-    body.picking-them .steps { border-left-color: var(--them); }
-    .steps li { margin: 0.28rem 0; }
-    .mode {
+    .steps li {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      text-align: center;
+      padding-top: 1.55rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .steps li::before {
+      content: "";
+      position: absolute;
+      top: 0.15rem;
+      left: 50%;
+      width: 0.85rem;
+      height: 0.85rem;
+      margin-left: -0.425rem;
+      border-radius: 50%;
+      background: white;
+      border: 2px solid var(--accent);
+      z-index: 2;
+    }
+    .steps li::after {
+      content: "";
+      position: absolute;
+      top: 0.5rem;
+      left: -50%;
+      width: 100%;
+      height: 2px;
+      background: var(--line);
+      z-index: 0;
+    }
+    .steps li:first-child::after { display: none; }
+    .steps li.start::before { background: var(--ink); border-color: var(--ink); }
+    .steps li.send::before { width: 1.15rem; height: 1.15rem; margin-left: -0.575rem; top: 0; background: var(--me); border-color: var(--me); }
+    body.picking-them .steps li.send::before { background: var(--them); border-color: var(--them); }
+    .steps strong { display: block; color: var(--ink); font-size: 0.92rem; }
+    .steps li.send strong { color: var(--me); }
+    body.picking-them .steps li.send strong { color: var(--them); }
+    .steps li.bad { text-align: left; padding: 0; color: #b42318; }
+    .steps li.bad::before, .steps li.bad::after { display: none; }
+    .steps.long { flex-direction: column; gap: 0.6rem; }
+    .steps.long li { text-align: left; padding: 0 0 0 1.75rem; }
+    .steps.long li strong { display: inline; margin-right: 0.4rem; }
+    .steps.long li::before { left: 0.45rem; top: 0.2rem; }
+    .steps.long li.send::before { left: 0.45rem; top: 0.05rem; }
+    .steps.long li::after { left: 0.45rem; top: -0.9rem; width: 2px; height: 1.2rem; margin-left: -1px; }
+
+    .finish { padding: 1.25rem; }
+    .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .seg {
+      position: relative;
+      display: block;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem 0.75rem 2.4rem;
+      cursor: pointer;
+      background: white;
+    }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg::before {
+      content: "";
+      position: absolute;
+      left: 0.9rem;
+      top: 1rem;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+      border: 2px solid #c3cad6;
+      background: white;
+    }
+    .seg b { display: block; font-size: 1rem; }
+    .seg small { display: block; color: var(--muted); font-size: 0.85rem; }
+    .seg.on { border-color: var(--me); background: var(--me-bg); }
+    .seg.on::before { border-color: var(--me); border-width: 5px; }
+    .seg.on b { color: var(--me); }
+    .seg.live.on { border-color: var(--them); background: var(--them-bg); }
+    .seg.live.on::before { border-color: var(--them); }
+    .seg.live.on b { color: var(--them); }
+    #modeText:not(:empty) {
+      display: inline-block;
+      margin-top: 0.6rem;
+      padding: 0.1rem 0.55rem;
+      border-radius: 999px;
+      background: var(--them-bg);
+      color: var(--them);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem 1.4rem;
+      gap: 0.5rem;
       align-items: center;
-      margin-top: 1.35rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--line);
+      margin-top: 1rem;
     }
-    .mode label {
-      display: flex;
-      gap: 0.45rem;
-      align-items: center;
-      margin: 0;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .mode input { width: auto; margin: 0; accent-color: var(--me); }
-    body.picking-them .mode input { accent-color: var(--them); }
-    .mode label.on { color: var(--me); }
-    body.picking-them .mode label.on { color: var(--them); }
-    #modeText { color: #9a3412; font-weight: 700; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-top: 0.9rem; }
     button.save {
       border: 0;
-      border-radius: 6px;
-      cursor: pointer;
-      background: var(--me);
+      border-radius: 10px;
+      background: var(--accent);
       color: white;
-      padding: 0.75rem 1rem;
-      font: 700 1rem/1.2 "Segoe UI", "Avenir Next", system-ui, sans-serif;
+      padding: 0.75rem 1.6rem;
+      font-weight: 700;
     }
-    .tools { display: flex; gap: 0.45rem; margin-top: 0.85rem; }
-    footer { margin-top: 1.25rem; color: var(--muted); font-size: 0.92rem; }
+    button.save:hover { background: var(--accent-dark); }
+    button.preview {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      padding: 0.7rem 0.95rem;
+      font-size: 0.92rem;
+    }
+    button.preview:hover { background: var(--bg); }
+    .spacer { flex: 1; }
+
+    #message {
+      position: fixed;
+      left: 50%;
+      bottom: 1.25rem;
+      transform: translateX(-50%);
+      max-width: calc(100% - 2rem);
+      margin: 0;
+      padding: 0.7rem 1.1rem;
+      border-radius: 12px;
+      background: var(--ink);
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(18, 26, 43, 0.25);
+      z-index: 10;
+    }
+    #message.warn { background: var(--them); }
+    #message.error { background: #b42318; }
+
+    footer { margin-top: 1.75rem; color: var(--muted); font-size: 0.88rem; }
+    footer p { margin: 0 0 0.6rem; }
     summary { cursor: pointer; }
+    #audit { margin: 0.5rem 0 0; padding-left: 1.1rem; }
     [hidden] { display: none !important; }
-    @media (max-width: 700px) {
-      .bar { flex-direction: column; align-items: flex-start; }
-      .banner { text-align: left; }
-      textarea { min-height: 9rem; }
+
+    @media (max-width: 620px) {
+      main { padding-top: 1rem; }
+      .status { flex-direction: column; align-items: stretch; }
+      .status-actions button { flex: 1; }
+      .mode { grid-template-columns: 1fr; }
+      .actions button { flex: 1 1 auto; }
+      .spacer { display: none; }
+      .row { grid-template-columns: 4.5rem minmax(0, 1fr); }
+      textarea { min-height: 11rem; }
+      .intro h1 { font-size: 1.6rem; }
     }
   </style>
 </head>
 <body>
-  <header class="bar">
-    <div class="brand">
-      <strong>Dead Man's Wish</strong>
-      <span>A check-in on this page is the only sign it watches for.</span>
-    </div>
-    <div id="statusActions" class="bar-actions" hidden>
-      <button id="checkin" type="button">I'm OK</button>
-      <button id="pause" type="button">Pause</button>
+  <header class="top">
+    <div class="top-inner">
+      <span class="mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      </span>
+      <span class="brand">Dead Man's Wish</span>
     </div>
   </header>
-  <p id="statusLine" class="banner" hidden><span id="statusText"></span></p>
   <main>
-    <p id="message" role="status" hidden></p>
+    <section id="intro" class="intro">
+      <h1>Letters that go out if you stop checking in.</h1>
+      <p>Write them, pick the days, and press I'm OK when a reminder comes.</p>
+    </section>
+
+    <section id="statusLine" class="status" hidden>
+      <div>
+        <span id="modeChip" class="chip">Test mode</span>
+        <p id="statusText"></p>
+        <p id="statusSub"></p>
+      </div>
+      <div id="statusActions" class="status-actions" hidden>
+        <button id="checkin" type="button">I'm OK</button>
+        <button id="pause" type="button">Pause</button>
+      </div>
+    </section>
+
     <form id="form">
-      <section class="sheet">
-        <div id="switcher" class="switcher" hidden></div>
-        <label class="field">Days after your last check-in
-          <input id="interval" type="text" value="15, 30, 60" autocomplete="off" placeholder="15, 30, 60">
-        </label>
-        <p class="hint">You get a reminder on every day except the last. The last day is when this message goes out.</p>
-        <ol id="steps" class="steps"></ol>
-        <label class="field">Recipients
-          <input id="to" type="text" autocomplete="off" placeholder="alex@example.com, sam@example.com">
-        </label>
-        <p class="hint">Separate addresses with commas.</p>
-        <label class="field">Subject
-          <input id="subject" type="text" maxlength="200" autocomplete="off">
-        </label>
-        <label class="field">Message
-          <textarea id="body" maxlength="20000"></textarea>
-        </label>
-        <label class="field">Your email
-          <input id="ownerEmail" type="email" autocomplete="email" required>
-        </label>
-        <p class="hint">Reminders come here.</p>
-        <div class="tools">
-          <button id="add" type="button">Add a message</button>
-          <button id="remove" type="button" hidden>Remove this message</button>
+      <section class="card">
+        <div class="card-head">
+          <h2>Letter</h2>
+          <div class="tabs">
+            <div id="switcher" class="switcher" hidden></div>
+            <button id="add" class="ghost" type="button">+ Add</button>
+            <button id="remove" class="ghost danger" type="button" hidden>Remove</button>
+          </div>
         </div>
-        <div id="delivery" class="mode">
-          <label>
+        <div class="card-body">
+          <label class="row"><span>To</span>
+            <input id="to" type="text" autocomplete="off" placeholder="alex@example.com, sam@example.com">
+          </label>
+          <label class="row"><span>Subject</span>
+            <input id="subject" type="text" maxlength="200" autocomplete="off" placeholder="If you are reading this">
+          </label>
+          <textarea id="body" maxlength="20000" aria-label="Message" placeholder="Write your letter."></textarea>
+          <p class="hint">Each address gets its own copy.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>When</h2></div>
+        <div class="card-body days">
+          <label class="field">Days after your last check-in
+            <input id="interval" type="text" value="15, 30, 60" autocomplete="off" placeholder="15, 30, 60">
+          </label>
+          <ol id="steps" class="steps"></ol>
+          <p class="hint">A reminder comes on each day before the last. The last day sends this letter.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>You</h2></div>
+        <div class="card-body you">
+          <label class="field">Your email
+            <input id="ownerEmail" type="email" autocomplete="email" required placeholder="you@gmail.com">
+          </label>
+          <p class="hint">Reminders and previews come here.</p>
+        </div>
+      </section>
+
+      <section class="card finish">
+        <div id="delivery" class="mode" role="radiogroup" aria-label="Mode">
+          <label class="seg">
             <input type="radio" name="delivery" value="me" checked>
-            Test mode
+            <b>Test mode</b>
+            <small>Letters come to you</small>
           </label>
-          <label>
+          <label class="seg live">
             <input type="radio" name="delivery" value="them">
-            Production mode
+            <b>Production mode</b>
+            <small>Letters go to recipients</small>
           </label>
-          <span id="modeText"></span>
         </div>
+        <span id="modeText"></span>
         <div class="actions">
           <button id="save" class="save" type="submit">Save</button>
+          <span class="spacer"></span>
           <button id="test" class="preview" type="button">Send preview email to me</button>
           <button id="testCheckin" class="preview" type="button">Send check-in email to me</button>
         </div>
       </section>
     </form>
+
     <footer>
       <p>Not a legal will. Sent mail cannot be taken back. Opening Gmail or using your phone is not a check-in.</p>
       <details>
@@ -217,23 +454,36 @@
         <ul id="audit"></ul>
       </details>
     </footer>
+    <p id="message" role="status" hidden></p>
   </main>
   <script>
     const $ = id => document.getElementById(id);
     const MAX_MESSAGES = 20;
+    const DAY_MS = 86400000;
     function blankMessage() { return {to: '', subject: '', body: '', interval: '15, 30, 60'}; }
     let messages = [blankMessage()];
     let current = 0;
     let phase = 'unconfigured';
+    let lastCheckin = 0;
     let savedPractice = null;
     let snapshot = '';
     let busy = false;
+    let toastTimer = null;
+    const narrow = window.matchMedia('(max-width: 560px)');
+
+    function grow() {
+      const box = $('body');
+      box.style.height = 'auto';
+      box.style.height = box.scrollHeight + 'px';
+    }
 
     function show(text, isError, warn) {
+      clearTimeout(toastTimer);
       $('message').hidden = !text;
       $('message').textContent = text || '';
       $('message').classList.toggle('error', !!isError);
       $('message').classList.toggle('warn', !!warn && !isError);
+      if (text && !isError) toastTimer = setTimeout(() => { $('message').hidden = true; }, 4000);
     }
 
     function sendingToThem() {
@@ -267,6 +517,10 @@
       return new Date(ms).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
     }
 
+    function shortDate(ms) {
+      return new Date(ms).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+    }
+
     function intervalText(value) {
       if (Array.isArray(value) && value.length) return value.join(', ');
       if (typeof value === 'string' && value.trim()) return value;
@@ -281,10 +535,19 @@
       return days;
     }
 
+    function step(className, title, detail) {
+      const item = document.createElement('li');
+      item.className = className;
+      const strong = document.createElement('strong');
+      strong.textContent = title;
+      item.append(strong, document.createTextNode(detail));
+      return item;
+    }
+
     function paint() {
       const them = sendingToThem();
       document.body.classList.toggle('picking-them', them);
-      document.querySelectorAll('.mode label').forEach(label => {
+      document.querySelectorAll('.seg').forEach(label => {
         label.classList.toggle('on', label.querySelector('input').checked);
       });
       $('modeText').textContent = savedPractice !== null && savedPractice === them ? 'Not saved' : '';
@@ -293,18 +556,20 @@
       steps.replaceChildren();
       const days = parseInterval($('interval').value);
       if (!days) {
+        steps.className = 'steps';
         const item = document.createElement('li');
+        item.className = 'bad';
         item.textContent = 'Use whole days in ascending order, such as 15, 30, 60.';
         steps.appendChild(item);
         return;
       }
+      steps.className = days.length > 5 || narrow.matches ? 'steps long' : 'steps';
+      const base = phase === 'armed' && lastCheckin ? lastCheckin : Date.now();
+      steps.appendChild(step('start', 'Check-in', ' ' + shortDate(base)));
       days.forEach((day, index) => {
-        const item = document.createElement('li');
-        const strong = document.createElement('strong');
         const last = index === days.length - 1;
-        strong.textContent = 'Day ' + day;
-        item.append(strong, document.createTextNode(last ? ' — send' : ' — reminder'));
-        steps.appendChild(item);
+        steps.appendChild(step(last ? 'send' : 'remind', 'Day ' + day,
+          ' ' + (last ? 'Sends' : 'Reminder') + ' · ' + shortDate(base + day * DAY_MS)));
       });
     }
 
@@ -314,6 +579,7 @@
       $('subject').value = message.subject || '';
       $('body').value = message.body || '';
       $('interval').value = intervalText(message.interval);
+      grow();
       const switcher = $('switcher');
       switcher.replaceChildren();
       switcher.hidden = messages.length < 2;
@@ -322,7 +588,8 @@
       messages.forEach((item, index) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = 'Message ' + (index + 1);
+        button.textContent = String(index + 1);
+        button.setAttribute('aria-label', 'Message ' + (index + 1));
         if (index === current) button.className = 'on';
         button.onclick = () => {
           readFormIntoCurrent();
@@ -337,25 +604,28 @@
 
     function renderStatus(state) {
       phase = state.phase;
+      lastCheckin = state.lastCheckin || 0;
       const practice = state.practice !== false;
-      const lineEl = $('statusLine');
-      const text = $('statusText');
+      const card = $('statusLine');
       const configured = phase !== 'unconfigured';
+      $('intro').hidden = configured;
+      card.hidden = !configured;
       $('statusActions').hidden = !configured;
-      $('checkin').hidden = !configured;
       $('pause').hidden = phase !== 'armed';
-      $('checkin').textContent = phase === 'sent' ? "I'm OK — start again" : (phase === 'paused' ? 'Resume' : "I'm OK");
-      lineEl.classList.toggle('live', phase === 'armed' && !practice);
-      lineEl.classList.toggle('paused', phase === 'paused');
-      lineEl.classList.toggle('sent', phase === 'sent');
-      if (!configured) {
-        lineEl.hidden = true;
-        return;
-      }
-      lineEl.hidden = false;
-      if (phase === 'paused') text.textContent = 'Paused. Nothing will be sent.';
-      else if (phase === 'sent') {
-        text.textContent = 'Sent on ' + dateLabel(state.sentAt) + '. Starting again cannot unsend it.';
+      $('checkin').textContent = phase === 'sent' ? 'Start again' : (phase === 'paused' ? 'Resume' : "I'm OK");
+      card.classList.toggle('live', !practice);
+      card.classList.toggle('paused', phase === 'paused');
+      card.classList.toggle('sent', phase === 'sent');
+      if (!configured) return;
+      $('modeChip').textContent = phase === 'paused' ? 'Paused' : (phase === 'sent' ? 'Sent' : (practice ? 'Test mode' : 'Production mode'));
+      const text = $('statusText');
+      const sub = $('statusSub');
+      if (phase === 'paused') {
+        text.textContent = 'Nothing will be sent.';
+        sub.textContent = 'Resume starts the timer from today.';
+      } else if (phase === 'sent') {
+        text.textContent = 'Sent on ' + dateLabel(state.sentAt) + '.';
+        sub.textContent = 'Starting again cannot unsend it.';
       } else {
         const waiting = (state.messages || []).filter(message => !message.sent);
         const next = waiting.reduce((best, message) => {
@@ -363,10 +633,17 @@
           const send = days[days.length - 1];
           return send && (best == null || send < best) ? send : best;
         }, null);
-        const when = next && state.lastCheckin ? ' on ' + dateLabel(state.lastCheckin + next * 86400000) : '';
-        text.textContent = (practice ? 'Test mode' : 'Production mode') + when;
+        if (next && lastCheckin) {
+          const at = lastCheckin + next * DAY_MS;
+          const left = Math.max(0, Math.ceil((at - Date.now()) / DAY_MS));
+          text.textContent = 'Next letter goes out ' + dateLabel(at);
+          sub.textContent = 'Last check-in ' + dateLabel(lastCheckin) + ' · ' + left + (left === 1 ? ' day' : ' days') + ' left';
+        } else {
+          text.textContent = 'Waiting.';
+          sub.textContent = 'Last check-in ' + dateLabel(lastCheckin);
+        }
       }
-      if (!state.url) text.textContent += ' Deploy the web app so reminders can link back here.';
+      if (!state.url) sub.textContent += '. Deploy the web app so reminders can link back here.';
     }
 
     function render(state) {
@@ -382,9 +659,9 @@
         }))
         : [blankMessage()];
       if (current >= messages.length) current = 0;
+      renderStatus(state);
       showCurrent(false);
       paint();
-      renderStatus(state);
       const list = $('audit');
       list.replaceChildren();
       (state.audit || []).slice().reverse().forEach(entry => {
@@ -414,6 +691,9 @@
     }
 
     $('interval').addEventListener('input', paint);
+    $('body').addEventListener('input', grow);
+    window.addEventListener('resize', grow);
+    narrow.addEventListener('change', paint);
     document.querySelectorAll('input[name="delivery"]').forEach(input => {
       input.addEventListener('change', paint);
     });
@@ -488,7 +768,7 @@
         const hash = String((location && location.hash) || '').replace(/^#/, '');
         if (hash !== 'checkin') return;
         $('statusActions').classList.add('due');
-        if (!$('checkin').hidden) $('checkin').focus();
+        if (!$('statusActions').hidden) $('checkin').focus();
       });
     }
 

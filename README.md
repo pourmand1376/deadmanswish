@@ -4,9 +4,13 @@ Letters that wait, then go out from your own Gmail if you stop checking in. You 
 
 A new letter starts in **test mode**. Miss the deadline and the email arrives in your inbox. **Production mode** is the only saved setting that emails other people, and choosing it does nothing until you save. Each letter has its own days and its own addresses. Each address gets its own copy.
 
-![A saved Dead Man's Wish letter in test mode.](docs/screenshot.png)
+![The Dead Man's Wish page with a saved letter in test mode.](docs/screenshot.png)
 
 The date in the picture is an example. A check-in on 16 December 2026 with `15, 30, 60` sends on 14 February 2027. The clock starts from the day you save or press **I'm OK**.
+
+This is what a recipient sees when the letter goes out:
+
+![The letter as it arrives in the recipient's inbox.](docs/email.png)
 
 This is not a legal will. Mail that has been sent cannot be taken back. The script sends as you, so if Google has locked or deleted the account, the letters do not go out.
 
