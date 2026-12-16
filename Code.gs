@@ -281,14 +281,18 @@ function testSend_(state) {
 // Sends the same reminder the timer sends, without counting it as a reminder day.
 function testCheckin_(state) {
   if (state.phase === 'unconfigured') throw new Error('Save your emails first.');
-  checkinMail_(state, 'This is a preview of your check-in email.');
+  checkinMail_(state, 'This is the reminder you get on each reminder day until you check in.',
+    'Preview of your check-in email.');
   audit_(state, 'Check-in email sent to you.');
   writeState_(state);
   return withMessage_(state, 'Check-in email sent to ' + state.ownerEmail + '.');
 }
 
-function checkinMail_(state, intro) {
-  send_(state.ownerEmail, "Dead Man's Wish: are you OK?", checkinNote_(intro));
+function checkinMail_(state, intro, note) {
+  const url = appUrl_();
+  const text = checkinNote_(intro, url);
+  send_(state.ownerEmail, "Dead Man's Wish: are you OK?", note ? note + '\n\n' + text : text,
+    checkinPage_(intro, url, note));
 }
 
 function escapeHtml_(value) {
@@ -300,25 +304,44 @@ function escapeHtml_(value) {
     .replace(/'/g, '&#39;');
 }
 
-function letterPage_(subject, body, note) {
-  const sans = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
+const SANS_ = 'font-family:Segoe UI,Helvetica,Arial,sans-serif;';
+
+// Arguments are already-escaped HTML.
+function emailPage_(note, title, inner, footer) {
   const noteRow = note
-    ? '<tr><td style="padding:0 0 14px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#e3f3f0;' + sans + 'font-size:13px;font-weight:700;color:#0f766e;">' + escapeHtml_(note) + '</span></td></tr>'
+    ? '<tr><td style="padding:0 0 14px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#e3f3f0;' + SANS_ + 'font-size:13px;font-weight:700;color:#0f766e;">' + note + '</span></td></tr>'
     : '';
   return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f2f4f7;">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7;border-collapse:collapse;">' +
     '<tr><td style="padding:32px 16px 48px;">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;border-collapse:separate;border-spacing:0;">' +
-    '<tr><td style="padding:0 0 18px;' + sans + 'font-size:15px;font-weight:700;color:#121a2b;">' +
+    '<tr><td style="padding:0 0 18px;' + SANS_ + 'font-size:15px;font-weight:700;color:#121a2b;">' +
     '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:8px;background:#121a2b;color:#ffffff;text-align:center;font-size:14px;margin-right:8px;">&#9993;</span>Dead Man&#39;s Wish</td></tr>' +
     noteRow +
     '<tr><td style="background:#ffffff;border:1px solid #e1e6ee;border-radius:16px;padding:32px 36px 36px;">' +
-    '<div style="' + sans + 'font-size:24px;line-height:1.3;font-weight:700;color:#121a2b;margin:0 0 18px;">' + escapeHtml_(subject) + '</div>' +
-    '<div style="font-family:Georgia,Times New Roman,serif;font-size:17px;line-height:1.7;color:#121a2b;">' +
-    escapeHtml_(body).replace(/\n/g, '<br>') +
-    '</div></td></tr>' +
-    '<tr><td style="padding:18px 4px 0;' + sans + 'font-size:12px;line-height:1.5;color:#8a93a3;">This letter was written ahead of time and set to arrive if its writer stopped checking in.</td></tr>' +
+    '<div style="' + SANS_ + 'font-size:24px;line-height:1.3;font-weight:700;color:#121a2b;margin:0 0 18px;">' + title + '</div>' +
+    inner +
+    '</td></tr>' +
+    (footer ? '<tr><td style="padding:18px 4px 0;' + SANS_ + 'font-size:12px;line-height:1.5;color:#8a93a3;">' + footer + '</td></tr>' : '') +
     '</table></td></tr></table></body></html>';
+}
+
+function letterPage_(subject, body, note) {
+  return emailPage_(note ? escapeHtml_(note) : '', escapeHtml_(subject),
+    '<div style="font-family:Georgia,Times New Roman,serif;font-size:17px;line-height:1.7;color:#121a2b;">' +
+    escapeHtml_(body).replace(/\n/g, '<br>') + '</div>',
+    note ? '' : 'This email was sent automatically because the sender stopped checking in.');
+}
+
+function checkinPage_(intro, url, note) {
+  const link = escapeHtml_(url + '#checkin');
+  return emailPage_(note ? escapeHtml_(note) : '', 'Are you OK?',
+    '<div style="' + SANS_ + 'font-size:16px;line-height:1.6;color:#121a2b;">' + escapeHtml_(intro) + '</div>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0;border-collapse:separate;"><tr>' +
+    '<td style="background:#2f45c8;border-radius:10px;"><a href="' + link + '" style="display:inline-block;padding:13px 26px;' + SANS_ + 'font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">Check in</a></td>' +
+    '</tr></table>' +
+    '<div style="margin:18px 0 0;' + SANS_ + 'font-size:13px;line-height:1.5;color:#5b6578;">The button opens your page. Press I&#39;m OK there. You need to be signed in to the Google account that runs it.</div>',
+    'Only you get this reminder. Nobody else is told until a letter goes out.');
 }
 
 function send_(to, subject, body, html) {
@@ -327,14 +350,16 @@ function send_(to, subject, body, html) {
   MailApp.sendEmail(message);
 }
 
-function checkinNote_(intro) {
-  return intro + '\n\nOpen your switch and press I\'m OK:\n' + appUrl_() +
+function checkinNote_(intro, url) {
+  return intro + '\n\nOpen your page and press I\'m OK:\n' + url +
     '#checkin\n\nSign in to the Google account that owns this script.';
 }
 
 function nudge_(state, days) {
   const list = days.map(day => 'day ' + day).join(', ');
-  checkinMail_(state, 'Time to check in (' + list + ' since your last check-in). If you don\'t, each message goes out on its own last day.');
+  const latest = days[days.length - 1];
+  checkinMail_(state, 'It has been ' + latest + (latest === 1 ? ' day' : ' days') +
+    ' since your last check-in. If you do not check in, your letters go out on their last day.');
   state.nudged = (state.nudged || []).concat(days);
   audit_(state, 'Check-in reminder sent for ' + list + '.');
   writeState_(state);

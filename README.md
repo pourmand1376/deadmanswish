@@ -1,38 +1,38 @@
 # Dead Man's Wish
 
-Letters that wait, then go out from your own Gmail if you stop checking in. You write them on a private page in your Google account. No other company holds the text, and nothing here has a subscription that can lapse and release it.
+Write letters to the people you care about. Every so often, press **I'm OK**. If you stop pressing it, your letters go out by email from your own Gmail.
 
-A new letter starts in **test mode**. Miss the deadline and the email arrives in your inbox. **Production mode** is the only saved setting that emails other people, and choosing it does nothing until you save. Each letter has its own days and its own addresses. Each address gets its own copy.
+It starts in **test mode**, where letters come only to you. When you are ready, choose **production mode** and save, and they will go to the real people.
 
 ![The Dead Man's Wish page with a saved letter in test mode.](docs/screenshot.png)
 
-The date in the picture is an example. A check-in on 16 December 2026 with `15, 30, 60` sends on 14 February 2027. The clock starts from the day you save or press **I'm OK**.
+With `15, 30, 60`, you get a reminder on day 15 and day 30. If you still have not pressed **I'm OK**, the letter goes out on day 60.
 
-This is what a recipient sees when the letter goes out:
+The reminder is an email to you. **Check in** opens your page, where you press **I'm OK**:
+
+![The check-in reminder email.](docs/checkin.png)
+
+If you stop checking in, each person on your list gets an email like this:
 
 ![The letter as it arrives in the recipient's inbox.](docs/email.png)
 
-This is not a legal will. Mail that has been sent cannot be taken back. The script sends as you, so if Google has locked or deleted the account, the letters do not go out.
+This is not a legal will. Sent mail cannot be taken back. If Google locks or deletes your account, the letters do not go out.
 
 ## How it compares
 
-People reach for three different things here. They are not the same job. Details below were checked in December 2026.
-
 | | Dead Man's Wish | [Dead Man's Switch](https://www.deadmansswitch.net/) | [Google Inactive Account Manager](https://myaccount.google.com/inactive) |
-| --- | --- | --- | --- |
-| Where the words sit | In your Apps Script project. Only you can open the page. | On their servers. They say the letters stay private, the connection and backups are encrypted, and they do not read them. | In your Google account. You choose what a contact may download. |
-| What goes out | The letter you wrote. | The letter you wrote. | A note you wrote, and optionally a download of data you picked, such as Mail or Drive. Contacts do not get to sign in as you. |
-| When | Any days you type, separately for each letter. `15, 30, 60` reminds you on day 15 and day 30, and sends on day 60. | The same kind of day list on a paid plan. The free plan is one message, emailed only to you, after 2 days. | 3, 6, 12, or 18 months. |
-| What counts as you being fine | **I'm OK** on this page. Using Gmail or your phone does not count. | Their check-in, by email, the Android app, Telegram, or a browser notification. | Sign-in, Gmail, My Activity, and Android. Google warns you before it acts. |
-| The message is from | Your Gmail address. | `donotreply@deadmansswitch.net`. | Google. |
-| If your Google account is locked | Nothing sends. This dies with the account. | They can still send. The letters are already on their side. | Google is the one contacting people, under its own rules. |
-| What it costs | Nothing beyond Gmail's own sending limits. | A free test, [Premium at $2 a month billed yearly](https://www.deadmansswitch.net/pricing/), or $100 once. Premium allows up to 100 messages and 100 recipients, with attachments on the yearly plan. | Nothing. It is a setting on the Google account. Up to 10 contacts. |
+| --- | :---: | :---: | :---: |
+| You own your data | ✅ | ❌ | ✅ |
+| Free | ✅ | ❌ | ✅ |
+| Pick your own days | ✅ | ✅ | ❌ |
+| Several letters, each with its own people | ✅ | ✅ | ❌ |
+| Sent from your own email address | ✅ | ❌ | ❌ |
+| Open source | ✅ | ❌ | ❌ |
+| No account or subscription to keep up | ✅ | ❌ | ✅ |
+| Still sends if your Google account is locked | ❌ | ✅ | ✅ |
+| Using your phone counts as checking in | ❌ | ❌ | ✅ |
 
-Their help says that if a paid plan lapses, check-ins stop counting and the messages can still be sent. Pausing here is a button. Nothing lapses.
-
-A computer you keep running can send from a mailbox that is not this Gmail account, so a lock on the account need not stop delivery. You then pay for that machine, keep it online, and store the letters on it. This is that idea with no extra computer: one file, in the Google account you already have.
-
-[Apple Legacy Contact](https://support.apple.com/en-us/102631) answers a different question. After your death, someone who has the access key and a death certificate can ask Apple for data in the account. It does not mail a letter on a day you picked.
+Checked in December 2026. Dead Man's Switch is free for one message that comes only to you. More than that needs [Premium](https://www.deadmansswitch.net/pricing/). Google's option waits 3 to 18 months and sends a note, not a letter on a day you choose.
 
 ## Set it up
 

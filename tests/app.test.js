@@ -117,11 +117,13 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     assert.equal(mail(app.sent[0]).to, 'owner@example.com');
     assert.match(mail(app.sent[0]).subject, /are you OK/);
     assert.match(mail(app.sent[0]).body, /#checkin/);
+    assert.match(mail(app.sent[0]).htmlBody, /exec#checkin"[^>]*>Check in</);
+    assert.match(mail(app.sent[0]).htmlBody, /15 days since your last check-in/);
     app.tick();
     assert.equal(app.sent.length, 1);
     app.advance(15);
     app.tick();
-    assert.match(mail(app.sent[1]).body, /day 30/);
+    assert.match(mail(app.sent[1]).body, /30 days since/);
     assert.equal(app.sent.some(entry => mail(entry).to === 'heir@example.com'), false);
     app.advance(30);
     app.tick();
@@ -207,15 +209,17 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     const email = mail(app.sent[0]);
     assert.equal(email.to, 'owner@example.com');
     assert.equal(email.subject, "Dead Man's Wish: are you OK?");
-    assert.match(email.body, /preview of your check-in email/);
+    assert.match(email.body, /Preview of your check-in email/);
     assert.match(email.body, /https:\/\/script\.google\.com\/macros\/s\/test\/exec#checkin/);
+    assert.match(email.htmlBody, /Are you OK\?/);
+    assert.match(email.htmlBody, /href="https:\/\/script\.google\.com\/macros\/s\/test\/exec#checkin"[^>]*>Check in</);
     const after = app.call('status');
     assert.equal(after.lastCheckin, before.lastCheckin);
     assert.equal(after.phase, 'armed');
     app.advance(10);
     app.tick();
     assert.equal(app.sent.length, 2);
-    assert.match(mail(app.sent[1]).body, /day 15/);
+    assert.match(mail(app.sent[1]).body, /15 days since/);
   });
 
   test(`${source}: save is a plain save`, () => {
