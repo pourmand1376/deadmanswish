@@ -38,7 +38,7 @@ Use a personal Google account. You do not need a terminal, a secret, or a second
 2. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Only myself**. Deploy. Only that Google account can open the page, and only while it is signed in. The link in a reminder does not let the recipient in.
 3. When Google asks for permission, allow two things: **send email as you**, and **manage this script's triggers** so the hourly check can run while you are away. It does not ask to read your inbox, Drive, or Docs.
 4. Open the web app URL (the `/exec` link, not the editor's `/dev` link). Write your email, the recipients, and days such as `15, 30, 60`. The page opens in **test mode**. Press **Save**. A missed deadline emails you, not the recipients.
-5. Press **Send a preview to me** and read what arrives. When the letters are right and you want other people to receive them, choose **production mode** at the bottom and press **Save**. Until that save, recipients get nothing. Check-in reminders include a link back to this page. You have to be signed in to this Google account to press **I'm OK**.
+5. Press **Send preview email to me** to see the letter, and **Send check-in email to me** to see the reminder with its check-in link. Both come only to you and do not change the timer. When the letters are right and you want other people to receive them, choose **production mode** at the bottom and press **Save**. Until that save, recipients get nothing. Check-in reminders include a link back to this page. You have to be signed in to this Google account to press **I'm OK**.
 
 To change the code later, paste the new `DeadMansWish.gs` over `Code.gs`, save, then **Deploy → Manage deployments → Edit → New version → Deploy**.
 

@@ -23,6 +23,7 @@ function request(action, data) {
     if (action === 'checkin') return checkin_(state);
     if (action === 'pause') return pause_(state);
     if (action === 'test') return testSend_(state);
+    if (action === 'testCheckin') return testCheckin_(state);
     throw new Error('Unknown action.');
   } finally {
     lock.releaseLock();
@@ -235,7 +236,7 @@ function save_(state, data) {
   state.sentAt = 0;
   audit_(state, state.practice ? 'Saved in test mode.' : 'Saved in production mode.');
   writeState_(state);
-  return withMessage_(state, state.practice ? 'Saved in test mode.' : 'Saved in production mode.');
+  return withMessage_(state, 'Saved.');
 }
 
 function checkin_(state) {
@@ -268,15 +269,26 @@ function testSend_(state) {
   const messages = messages_();
   if (!messages.length) throw new Error('Add at least one email.');
   messages.forEach(message => {
-    people_(message).forEach(person => {
-      const note = 'Test mode. Not sent to ' + person + '.';
-      send_(state.ownerEmail, message.subject, note + '\n\n' + message.body,
-        letterPage_(message.subject, message.body, note));
-    });
+    const note = 'Preview. Not sent to ' + people_(message).join(', ') + '.';
+    send_(state.ownerEmail, message.subject, note + '\n\n' + message.body,
+      letterPage_(message.subject, message.body, note));
   });
-  audit_(state, 'Preview sent to you.');
+  audit_(state, 'Preview email sent to you.');
   writeState_(state);
-  return withMessage_(state, 'Test sent to ' + state.ownerEmail + '.');
+  return withMessage_(state, 'Preview email sent to ' + state.ownerEmail + '.');
+}
+
+// Sends the same reminder the timer sends, without counting it as a reminder day.
+function testCheckin_(state) {
+  if (state.phase === 'unconfigured') throw new Error('Save your emails first.');
+  checkinMail_(state, 'This is a preview of your check-in email.');
+  audit_(state, 'Check-in email sent to you.');
+  writeState_(state);
+  return withMessage_(state, 'Check-in email sent to ' + state.ownerEmail + '.');
+}
+
+function checkinMail_(state, intro) {
+  send_(state.ownerEmail, "Dead Man's Wish: are you OK?", checkinNote_(intro));
 }
 
 function escapeHtml_(value) {
@@ -317,8 +329,7 @@ function checkinNote_(intro) {
 
 function nudge_(state, days) {
   const list = days.map(day => 'day ' + day).join(', ');
-  send_(state.ownerEmail, "Dead Man's Wish: are you OK?",
-    checkinNote_('Time to check in (' + list + ' since your last check-in). If you don\'t, each message goes out on its own last day.'));
+  checkinMail_(state, 'Time to check in (' + list + ' since your last check-in). If you don\'t, each message goes out on its own last day.');
   state.nudged = (state.nudged || []).concat(days);
   audit_(state, 'Check-in reminder sent for ' + list + '.');
   writeState_(state);

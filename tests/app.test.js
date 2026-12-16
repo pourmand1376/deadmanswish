@@ -176,23 +176,53 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     assert.equal(app.sent.filter(entry => mail(entry).subject === 'Hello').length, 2);
   });
 
-  test(`${source}: safe mode and the test button never email recipients`, () => {
+  test(`${source}: test mode and the preview email never reach recipients`, () => {
     const app = instance(source);
     app.save({practice: true, messages: [{
       to: 'a@example.com, b@example.com', subject: 'Hello', body: 'Just you.', interval: '2'
     }]});
     const tested = app.call('test');
     assert.equal(tested.phase, 'armed');
-    assert.deepEqual(app.sent.map(entry => mail(entry).to), ['owner@example.com', 'owner@example.com']);
+    assert.deepEqual(app.sent.map(entry => mail(entry).to), ['owner@example.com']);
     assert.equal(mail(app.sent[0]).subject, 'Hello');
-    assert.match(mail(app.sent[0]).body, /a@example.com/);
-    assert.match(mail(app.sent[0]).htmlBody, /Test mode/);
-    assert.match(mail(app.sent[1]).body, /b@example.com/);
+    assert.match(mail(app.sent[0]).body, /a@example.com, b@example.com/);
+    assert.match(mail(app.sent[0]).htmlBody, /Preview\. Not sent to a@example.com, b@example.com/);
+    assert.match(mail(app.sent[0]).htmlBody, /Just you\./);
     app.advance(2);
     app.tick();
     assert.equal(app.sent.every(entry => mail(entry).to === 'owner@example.com'), true);
-    assert.match(mail(app.sent[2]).htmlBody, /Test mode\. Not sent to a@example.com/);
+    assert.match(mail(app.sent[1]).htmlBody, /Test mode\. Not sent to a@example.com/);
     assert.equal(app.call('status').phase, 'sent');
+  });
+
+  test(`${source}: the check-in email preview comes to you with the link and changes nothing`, () => {
+    const app = instance(source);
+    assert.throws(() => app.call('testCheckin'), /Save your emails/);
+    app.save();
+    app.advance(5);
+    const before = app.call('status');
+    const result = app.call('testCheckin');
+    assert.match(result.message, /owner@example.com/);
+    assert.equal(app.sent.length, 1);
+    const email = mail(app.sent[0]);
+    assert.equal(email.to, 'owner@example.com');
+    assert.equal(email.subject, "Dead Man's Wish: are you OK?");
+    assert.match(email.body, /preview of your check-in email/);
+    assert.match(email.body, /https:\/\/script\.google\.com\/macros\/s\/test\/exec#checkin/);
+    const after = app.call('status');
+    assert.equal(after.lastCheckin, before.lastCheckin);
+    assert.equal(after.phase, 'armed');
+    app.advance(10);
+    app.tick();
+    assert.equal(app.sent.length, 2);
+    assert.match(mail(app.sent[1]).body, /day 15/);
+  });
+
+  test(`${source}: save is a plain save`, () => {
+    const app = instance(source);
+    assert.equal(app.save({practice: true}).message, 'Saved.');
+    assert.equal(app.save().message, 'Saved.');
+    assert.equal(app.sent.length, 0);
   });
 
   test(`${source}: a failed send retries the unsent recipient only`, () => {

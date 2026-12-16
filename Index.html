@@ -141,7 +141,6 @@
       padding: 0.75rem 1rem;
       font: 700 1rem/1.2 "Segoe UI", "Avenir Next", system-ui, sans-serif;
     }
-    body.picking-them button.save { background: var(--them); }
     .tools { display: flex; gap: 0.45rem; margin-top: 0.85rem; }
     footer { margin-top: 1.25rem; color: var(--muted); font-size: 0.92rem; }
     summary { cursor: pointer; }
@@ -206,7 +205,8 @@
         </div>
         <div class="actions">
           <button id="save" class="save" type="submit">Save</button>
-          <button id="test" class="preview" type="button">Send a preview to me</button>
+          <button id="test" class="preview" type="button">Send preview email to me</button>
+          <button id="testCheckin" class="preview" type="button">Send check-in email to me</button>
         </div>
       </section>
     </form>
@@ -441,13 +441,9 @@
 
     $('form').onsubmit = event => {
       event.preventDefault();
-      const them = sendingToThem();
-      if (them && !confirm('Save in production mode?')) return;
-      if (!them && savedPractice === false && !confirm('Save in test mode?')) return;
       call('save', payload(), state => {
         render(state);
-        const live = state.practice === false;
-        show(live ? 'Saved in production mode.' : 'Saved in test mode.', false, live);
+        show('Saved.');
       });
     };
 
@@ -455,7 +451,15 @@
       if (!requireSaved()) return;
       call('test', {}, state => {
         render(state);
-        show(state.message || 'Preview sent.');
+        show(state.message || 'Preview email sent.');
+      });
+    };
+
+    $('testCheckin').onclick = () => {
+      if (!requireSaved()) return;
+      call('testCheckin', {}, state => {
+        render(state);
+        show(state.message || 'Check-in email sent.');
       });
     };
 
