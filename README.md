@@ -1,7 +1,5 @@
 # Dead Man's Wish
 
-[![Tests](https://github.com/pourmand1376/deadmanswish/actions/workflows/test.yml/badge.svg)](https://github.com/pourmand1376/deadmanswish/actions/workflows/test.yml)
-
 Write letters to the people you care about. Every so often, check in: click the link in the reminder email, or press **I'm OK** on the page. If you stop, your letters go out by email from your own Gmail.
 
 It starts in **test mode**, where letters come only to you. When you are ready, choose **production mode** and save, and they will go to the real people.
@@ -13,10 +11,6 @@ With `15, 30, 60`, you get a reminder on day 15 and day 30. If you still have no
 The reminder is an email to you. Click **Check in** and you are done:
 
 ![The check-in reminder email.](docs/checkin.png)
-
-The button opens your page, and you are checked in:
-
-<img src="docs/checked-in.png" width="320" alt="The page on a phone after clicking Check in, showing Checked in. The timer starts from today.">
 
 If you stop checking in, each person on your list gets an email like this:
 
