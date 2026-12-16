@@ -50,7 +50,7 @@ If you deployed the older version (verifier, public page, Google Doc import), co
 ## Use it
 
 - An interval is a list of days, like `15, 30, 60` or `3, 19, 22, 50`. Every number except the last is a day to email you, counting from your last check-in. The last number is the day that message is sent. Each message has its own interval, so a shorter one goes out before a longer one.
-- Put several addresses in Recipients, separated by commas. Each person gets a separate email and does not see the others.
+- Add as many people as you like in **To**, pressing Enter after each address, like in your email app. Each person gets a separate email and does not see the others. Use **+ New letter** to write a different letter for different people.
 - **I'm OK**, or clicking **Check in** in a reminder, restarts the timer from today. So does saving. Checking in before a message's last day keeps that message from going out.
 - **Test mode** sends due mail to you. **Production mode**, at the bottom of the page, is the only saved setting that emails the recipients. The banner shows which one is saved.
 - **Pause** stops reminders and sending until you resume. Mail that already left cannot be taken back.

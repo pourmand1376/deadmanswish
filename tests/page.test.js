@@ -109,7 +109,11 @@ async function open(backend, hash = '') {
       const field = page.$(id);
       field.value = value;
       field.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
-    }
+    },
+    key(id, key) {
+      page.$(id).dispatchEvent(new dom.window.KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+    },
+    chips: () => [...dom.window.document.querySelectorAll('#chips .addr')].map(chip => chip.firstChild.textContent)
   };
   await page.until(() => calls.includes('status'));
   await page.settle();
@@ -170,7 +174,9 @@ test('save is one click with no confirm', async () => {
   const backend = server();
   const page = await open(backend);
   assert.equal(page.$('intro').hidden, false);
-  page.type('to', 'heir@example.com, friend@example.com');
+  page.type('toInput', 'heir@example.com');
+  page.key('toInput', 'Enter');
+  page.type('toInput', 'friend@example.com');
   page.type('subject', 'Hello');
   page.type('body', 'Take care.');
   page.type('ownerEmail', 'owner@example.com');
@@ -185,6 +191,50 @@ test('save is one click with no confirm', async () => {
   assert.equal(page.$('intro').hidden, true);
   assert.match(page.$('statusText').textContent, /Next letter goes out/);
   assert.equal(page.$('modeChip').textContent, 'Production mode');
+});
+
+test('recipients are typed like an email, one chip per person', async () => {
+  const backend = saved(server());
+  const page = await open(backend);
+  assert.deepEqual(page.chips(), ['heir@example.com']);
+  page.type('toInput', 'mina@example.com');
+  page.key('toInput', 'Enter');
+  page.type('toInput', 'ramin@example.com, sam@example.com,');
+  page.type('toInput', 'HEIR@example.com');
+  page.key('toInput', ',');
+  assert.deepEqual(page.chips(), ['heir@example.com', 'mina@example.com', 'ramin@example.com', 'sam@example.com']);
+  assert.equal(page.$('toInput').value, '');
+
+  page.type('toInput', 'not-an-email');
+  page.key('toInput', 'Enter');
+  assert.equal(page.window.document.querySelector('#chips .addr:last-of-type').classList.contains('bad'), true);
+  page.key('toInput', 'Backspace');
+  assert.deepEqual(page.chips().length, 4);
+
+  page.window.document.querySelector('#chips .addr button[aria-label="Remove sam@example.com"]').click();
+  assert.deepEqual(page.chips(), ['heir@example.com', 'mina@example.com', 'ramin@example.com']);
+
+  page.type('toInput', 'late@example.com');
+  page.$('form').requestSubmit();
+  await page.until(() => page.message() === 'Saved.');
+  assert.equal(backend.request('status').messages[0].to, 'heir@example.com, mina@example.com, ramin@example.com, late@example.com');
+  assert.deepEqual(page.chips(), ['heir@example.com', 'mina@example.com', 'ramin@example.com', 'late@example.com']);
+});
+
+test('a second letter gets its own recipients', async () => {
+  const backend = saved(server());
+  const page = await open(backend);
+  page.$('add').click();
+  assert.deepEqual(page.chips(), []);
+  page.type('toInput', 'other@example.com');
+  page.type('subject', 'Second');
+  page.type('body', 'Another letter.');
+  page.$('form').requestSubmit();
+  await page.until(() => page.message() === 'Saved.');
+  const tabs = [...page.$('switcher').children].map(tab => tab.textContent);
+  assert.deepEqual(tabs, ['Letter 1', 'Letter 2']);
+  const stored = [...backend.request('status').messages].map(message => message.to);
+  assert.deepEqual(stored, ['heir@example.com', 'other@example.com']);
 });
 
 test('the timeline shows reminders and the send day', async () => {

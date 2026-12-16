@@ -152,7 +152,7 @@
       align-items: center;
       border-bottom: 1px solid var(--line);
     }
-    .row span { color: var(--faint); font-size: 0.9rem; }
+    .row > span { color: var(--faint); font-size: 0.9rem; }
     .row input {
       border: 0;
       padding: 0.8rem 0;
@@ -161,6 +161,42 @@
       font: inherit;
       width: 100%;
     }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      min-height: 3rem;
+      padding: 0.45rem 0;
+      cursor: text;
+    }
+    .addr {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      max-width: 100%;
+      padding: 0.2rem 0.25rem 0.2rem 0.7rem;
+      border-radius: 999px;
+      background: #e8ecfb;
+      color: var(--ink);
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
+    .addr.bad { background: #fdecea; color: #b42318; }
+    .addr button {
+      border: 0;
+      border-radius: 50%;
+      width: 1.35rem;
+      height: 1.35rem;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .addr button:hover { background: rgba(18, 26, 43, 0.08); color: var(--ink); }
+    .row .chips input { flex: 1; min-width: 9rem; width: auto; padding: 0.3rem 0; }
+    .to-hint { margin: 0.35rem 0 0.2rem; }
     #subject { font-weight: 650; }
     .row:focus-within { border-bottom-color: var(--accent); }
     textarea {
@@ -388,20 +424,22 @@
           <h2>Letter</h2>
           <div class="tabs">
             <div id="switcher" class="switcher" hidden></div>
-            <button id="add" class="ghost" type="button">+ Add</button>
+            <button id="add" class="ghost" type="button">+ New letter</button>
             <button id="remove" class="ghost danger" type="button" hidden>Remove</button>
           </div>
         </div>
         <div class="card-body">
-          <label class="row"><span>To</span>
-            <input id="to" type="text" autocomplete="off" placeholder="alex@example.com, sam@example.com">
-          </label>
+          <div class="row"><span>To</span>
+            <div id="chips" class="chips">
+              <input id="toInput" type="text" autocomplete="off" aria-label="Recipients" placeholder="name@example.com">
+            </div>
+            <input id="to" type="hidden">
+          </div>
+          <p class="hint to-hint">Add as many people as you like. Press Enter after each address. Each person gets their own copy.</p>
           <label class="row"><span>Subject</span>
             <input id="subject" type="text" maxlength="200" autocomplete="off" placeholder="If you are reading this">
           </label>
-          <textarea id="body" maxlength="20000" aria-label="Message" placeholder="Write your letter."></textarea>
-          <p class="hint">Each address gets its own copy.</p>
-        </div>
+          <textarea id="body" maxlength="20000" aria-label="Message" placeholder="Write your letter."></textarea>        </div>
       </section>
 
       <section class="card">
@@ -492,8 +530,54 @@
       return !!(picked && picked.value === 'them');
     }
 
+    const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function addresses(text) {
+      return String(text || '').split(/[,;\s]+/).filter(Boolean);
+    }
+
+    function setRecipients(list) {
+      const unique = [];
+      list.forEach(address => {
+        if (!unique.some(seen => seen.toLowerCase() === address.toLowerCase())) unique.push(address);
+      });
+      $('to').value = unique.join(', ');
+      renderChips();
+    }
+
+    function commitTyped() {
+      const typed = addresses($('toInput').value);
+      $('toInput').value = '';
+      if (typed.length) setRecipients(addresses($('to').value).concat(typed));
+    }
+
+    function renderChips() {
+      const box = $('chips');
+      box.querySelectorAll('.addr').forEach(chip => chip.remove());
+      const list = addresses($('to').value);
+      list.forEach((address, index) => {
+        const chip = document.createElement('span');
+        chip.className = EMAIL.test(address) ? 'addr' : 'addr bad';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Remove ' + address);
+        remove.onclick = event => {
+          event.stopPropagation();
+          const rest = addresses($('to').value);
+          rest.splice(index, 1);
+          setRecipients(rest);
+          $('toInput').focus();
+        };
+        chip.append(document.createTextNode(address), remove);
+        box.insertBefore(chip, $('toInput'));
+      });
+      $('toInput').placeholder = list.length ? 'Add another person' : 'name@example.com';
+    }
+
     function readFormIntoCurrent() {
       const message = messages[current];
+      commitTyped();
       message.to = $('to').value;
       message.subject = $('subject').value;
       message.body = $('body').value;
@@ -577,6 +661,8 @@
     function showCurrent(focus) {
       const message = messages[current];
       $('to').value = message.to || '';
+      $('toInput').value = '';
+      renderChips();
       $('subject').value = message.subject || '';
       $('body').value = message.body || '';
       $('interval').value = intervalText(message.interval);
@@ -589,8 +675,7 @@
       messages.forEach((item, index) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = String(index + 1);
-        button.setAttribute('aria-label', 'Message ' + (index + 1));
+        button.textContent = 'Letter ' + (index + 1);
         if (index === current) button.className = 'on';
         button.onclick = () => {
           readFormIntoCurrent();
@@ -600,7 +685,7 @@
         };
         switcher.appendChild(button);
       });
-      if (focus) $('to').focus();
+      if (focus) $('toInput').focus();
     }
 
     function renderStatus(state) {
@@ -691,6 +776,19 @@
       return false;
     }
 
+    $('chips').addEventListener('click', () => $('toInput').focus());
+    $('toInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ',' || event.key === ';' || (event.key === 'Tab' && $('toInput').value.trim())) {
+        event.preventDefault();
+        commitTyped();
+      } else if (event.key === 'Backspace' && !$('toInput').value) {
+        setRecipients(addresses($('to').value).slice(0, -1));
+      }
+    });
+    $('toInput').addEventListener('input', () => {
+      if (/[,;\s]/.test($('toInput').value)) commitTyped();
+    });
+    $('toInput').addEventListener('blur', commitTyped);
     $('interval').addEventListener('input', paint);
     $('body').addEventListener('input', grow);
     window.addEventListener('resize', grow);
