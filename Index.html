@@ -1,121 +1,444 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base target="_top">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dead Man's Wish</title>
   <style>
-    body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #202b30; }
-    h1, h2 { line-height: 1.2; } section { border-top: 1px solid #ccd5d8; margin-top: 2rem; padding-top: 1rem; }
-    label { display: block; margin: 1rem 0; } input, textarea { box-sizing: border-box; width: 100%; padding: .6rem; font: inherit; }
-    input[type=checkbox] { width: auto; } textarea { min-height: 18rem; } button { padding: .6rem 1rem; margin: .25rem .25rem .25rem 0; cursor: pointer; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; } .notice { background: #eef4f3; padding: 1rem; } [hidden] { display: none; }
+    :root {
+      --bg: #f6f4f1;
+      --ink: #1c1917;
+      --muted: #5f5952;
+      --line: #e4dfd8;
+      --soft: #8a837a;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    }
+    .wrap { max-width: 58rem; margin: 0 auto; padding: 3.25rem 1.5rem 4rem; }
+    h1 {
+      margin: 0;
+      text-align: center;
+      font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+      font-weight: 500;
+      font-size: 2.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .lead, .note { text-align: center; margin: 0.85rem auto 0; }
+    .lead { max-width: 40rem; color: var(--ink); font-size: 1.05rem; }
+    .note {
+      font-family: Palatino, "Palatino Linotype", Georgia, serif;
+      font-style: italic;
+      font-size: 1.15rem;
+      color: #4e4943;
+    }
+    #message { text-align: center; margin: 1rem 0 0; color: var(--muted); }
+    #message.error { color: #8d2f2f; }
+    .statusline { text-align: center; margin: 1rem 0 0; color: var(--muted); }
+    .statusline button, button.text, .switcher button, .tools button {
+      background: none; border: 0; padding: 0; color: var(--ink);
+      text-decoration: underline; text-underline-offset: 0.18em; font: inherit; cursor: pointer;
+    }
+    .statusline button { margin-left: 0.35rem; }
+    .statusline.due #checkin {
+      background: var(--ink); color: white; text-decoration: none;
+      border-radius: 8px; padding: 0.45rem 0.85rem;
+    }
+    .compose {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 2.75rem;
+      align-items: start;
+      margin-top: 2.75rem;
+    }
+    .switcher { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.4rem; }
+    .switcher button.on { text-decoration-thickness: 2px; }
+    label { display: block; margin: 0 0 1.15rem; }
+    .kicker {
+      display: block; margin-bottom: 0.4rem;
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft);
+    }
+    input, textarea, select {
+      display: block; width: 100%;
+      color: var(--ink); background: white;
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 0.85rem 1rem; font: inherit;
+    }
+    textarea { min-height: 20rem; resize: vertical; }
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.2 L6 6.2 L11 1.2' fill='none' stroke='%236b6560' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      padding-right: 2.4rem;
+    }
+    input:focus, textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .hint { margin: -0.55rem 0 1.15rem; color: var(--soft); font-size: 0.92rem; }
+    .happens {
+      background: white; border: 1px solid var(--line); border-radius: 12px;
+      padding: 1rem 1.1rem 0.9rem; margin: 0.35rem 0 1.1rem;
+    }
+    .happens p { margin: 0.35rem 0; }
+    .happens .mode { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.95rem; }
+    button.save {
+      width: 100%; border: 0; border-radius: 8px; cursor: pointer;
+      background: var(--ink); color: white;
+      padding: 0.95rem 1rem; letter-spacing: 0.16em; text-transform: uppercase;
+      font: 600 0.82rem/1 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    }
+    button.save:hover { background: #000; }
+    .preview { display: block; margin: 0.85rem auto 0; }
+    .tools { display: flex; gap: 1rem; margin-top: 0.35rem; }
+    .tools button, .preview { color: var(--muted); font-size: 0.95rem; }
+    footer { margin-top: 3rem; text-align: center; color: var(--soft); font-size: 0.92rem; }
+    details { margin-top: 1rem; color: var(--muted); }
+    summary { cursor: pointer; }
+    ul { padding-left: 1.1rem; text-align: left; display: inline-block; }
+    [hidden] { display: none !important; }
+    @media (max-width: 800px) {
+      h1 { font-size: 2rem; letter-spacing: 0.08em; }
+      .compose { grid-template-columns: 1fr; gap: 1.5rem; }
+      textarea { min-height: 14rem; }
+    }
   </style>
 </head>
 <body>
-  <h1>Dead Man's Wish</h1>
-  <p id="message" role="status" class="notice">Loading…</p>
-  <section id="public" hidden>
-    <h2>Published wishes</h2>
-    <pre id="release"></pre>
-  </section>
-  <section id="action" hidden>
-    <h2 id="actionTitle"></h2>
-    <p id="actionDescription"></p>
-    <button id="actionButton" type="button"></button>
-  </section>
-  <section>
-    <h2>Owner setup</h2>
-    <p>Only the owner should sign in. Your secret grants full control of this instance; never share it.</p>
-    <label>Owner secret <input id="secret" type="password" autocomplete="off"></label>
-    <button id="login" type="button">Open setup wizard</button>
-  </section>
-  <section id="wizard" hidden>
-    <h2>1. Monitoring</h2>
-    <label>Your email <input id="ownerEmail" type="email" required></label>
-    <label>Independent verifier's email (required for release) <input id="verifierEmail" type="email"></label>
-    <label>Optional publication notification email <input id="notifyEmail" type="email"></label>
-    <label>Reminder interval in days <input id="reminderDays" type="number" min="1" max="3650" value="30"></label>
-    <label>Days of inactivity before verification <input id="inactiveDays" type="number" min="1" max="3650" value="90"></label>
-    <label><input id="dryRun" type="checkbox" checked> Dry run: do not send mail or publish</label>
-    <h2>2. Private content</h2>
-    <p>Plain text only. Save a copy elsewhere too. Nothing is published until the verifier explicitly confirms.</p>
-    <label>Wishes, letters, or document text <textarea id="content" maxlength="50000"></textarea></label>
-    <label>Import text from a Google Doc by ID <input id="documentId" autocomplete="off"></label>
-    <button id="import" type="button">Import into editor</button>
-    <h2>3. Review and activate</h2>
-    <button id="preview" type="button">Preview editor content</button>
-    <button id="save" type="button">Save and restart monitoring</button>
-    <button id="revoke" type="button">Revoke published release</button>
-    <h3>Preview</h3><pre id="previewText"></pre>
-    <h3>Instance status</h3><pre id="status"></pre>
-    <h3>Current check-in link</h3><p id="checkinLink"></p>
-    <h3>Recent audit events</h3><pre id="audit"></pre>
-  </section>
+  <main class="wrap">
+    <h1>Write message</h1>
+    <p class="lead">It stays private until you stop checking in.</p>
+    <p class="note">Write the message that will be sent if you stop checking in. You can always edit it later.</p>
+    <p id="message" role="status" hidden></p>
+    <p id="statusLine" class="statusline" hidden>
+      <span id="statusText"></span>
+      <button id="checkin" type="button">I'm OK</button>
+      <button id="pause" type="button">Pause</button>
+    </p>
+    <form id="form">
+      <div class="compose">
+        <div>
+          <div id="switcher" class="switcher" hidden></div>
+          <label><span class="kicker">Recipients</span>
+            <input id="to" type="text" autocomplete="off" placeholder="alex@example.com, sam@example.com">
+          </label>
+          <p class="hint">Separate addresses with commas. Each person gets their own email.</p>
+          <label><span class="kicker">Subject</span>
+            <input id="subject" type="text" maxlength="200" autocomplete="off">
+          </label>
+          <label><span class="kicker">Body</span>
+            <textarea id="body" maxlength="20000"></textarea>
+          </label>
+          <div class="tools">
+            <button id="add" type="button">Add another message</button>
+            <button id="remove" type="button" hidden>Remove this message</button>
+          </div>
+        </div>
+        <div>
+          <label><span class="kicker">Your email</span>
+            <input id="ownerEmail" type="email" autocomplete="email" required>
+          </label>
+          <label><span class="kicker">Intervals</span>
+            <input id="interval" type="text" value="15, 30, 60" autocomplete="off" placeholder="15, 30, 60">
+          </label>
+          <p class="hint">Every day but the last is a check-in. The last day sends this message.</p>
+          <div class="happens">
+            <span class="kicker">What happens</span>
+            <div id="steps"></div>
+            <p id="modeLine" class="mode"></p>
+          </div>
+          <input id="practice" type="checkbox" checked hidden>
+          <button id="save" class="save" type="submit">Save message</button>
+          <button id="test" class="text preview" type="button">Email me a preview</button>
+        </div>
+      </div>
+    </form>
+    <footer>
+      <p>Not a legal will. Sent mail cannot be taken back. This only sends email as you, and runs a timer while you are away.</p>
+      <details>
+        <summary>Recent activity</summary>
+        <ul id="audit"></ul>
+      </details>
+    </footer>
+  </main>
   <script>
     const $ = id => document.getElementById(id);
-    let secret = '';
-    function show(message) { $('message').textContent = message; }
-    function call(action, data, success) {
-      google.script.run.withSuccessHandler(success).withFailureHandler(e => show(e.message || 'Request failed.')).request(action, data);
+    const MAX_MESSAGES = 20;
+    function blankMessage() { return {to: '', subject: '', body: '', interval: '15, 30, 60'}; }
+    let messages = [blankMessage()];
+    let current = 0;
+    let phase = 'unconfigured';
+    let snapshot = '';
+    let busy = false;
+
+    function show(text, isError) {
+      $('message').hidden = !text;
+      $('message').textContent = text || '';
+      $('message').classList.toggle('error', !!isError);
     }
-    function render(state) {
-      const c = state.config || {};
-      ['ownerEmail', 'verifierEmail', 'notifyEmail'].forEach(id => $(id).value = c[id] || '');
-      $('reminderDays').value = c.reminderDays || 30;
-      $('inactiveDays').value = c.inactiveDays || 90;
-      $('dryRun').checked = c.dryRun !== false;
-      $('content').value = state.content || '';
-      $('status').textContent = state.phase + ' · last check-in: ' + new Date(state.lastCheckin).toLocaleString();
-      $('audit').textContent = (state.audit || []).join('\n');
-      $('checkinLink').textContent = state.checkinLink;
-      $('wizard').hidden = false;
+
+    function readFormIntoCurrent() {
+      const message = messages[current];
+      message.to = $('to').value;
+      message.subject = $('subject').value;
+      message.body = $('body').value;
+      message.interval = $('interval').value;
     }
-    $('login').onclick = () => {
-      secret = $('secret').value;
-      call('install', {secret}, () => call('status', {secret}, state => {
-        $('secret').value = ''; render(state); show('Setup unlocked.');
-      }));
-    };
-    $('save').onclick = () => {
-      if (!confirm('Save these settings and restart the inactivity clock? Outstanding links will be invalidated.')) return;
-      const data = {secret, dryRun: $('dryRun').checked};
-      ['ownerEmail', 'verifierEmail', 'notifyEmail', 'reminderDays', 'inactiveDays', 'content'].forEach(id => data[id] = $(id).value);
-      call('save', data, state => { render(state); show('Settings saved.'); });
-    };
-    $('preview').onclick = () => { $('previewText').textContent = $('content').value; };
-    $('import').onclick = () => call('import', {secret, documentId: $('documentId').value}, result => {
-      $('content').value = result.content; show('Document imported into the editor; save to keep it.');
-    });
-    $('revoke').onclick = () => {
-      if (confirm('Remove the public release and restart monitoring? Copies already viewed cannot be recalled.')) {
-        call('revoke', {secret}, state => { render(state); show('Release revoked.'); });
-      }
-    };
-    let kind = '';
-    google.script.url.getLocation(location => {
-      const fragment = new URLSearchParams((location.hash || '').replace(/^#/, ''));
-      kind = fragment.has('checkin') ? 'checkin' : fragment.has('verify') ? 'verify' : '';
-      if (!kind) return;
-      const token = fragment.get(kind);
-      $('action').hidden = false;
-      $('actionTitle').textContent = kind === 'checkin' ? 'Confirm check-in' : 'Independent death verification';
-      $('actionDescription').textContent = kind === 'checkin'
-        ? 'Click to record your check-in and cancel any pending verification.'
-        : 'Inactivity is not proof of death. Independently confirm the person has died before proceeding. This action publishes their private content for everyone to see. Do not proceed if uncertain.';
-      $('actionButton').textContent = kind === 'checkin' ? 'Check in' : 'I independently confirm the death and authorize publication';
-      $('actionButton').onclick = () => {
-        if (!confirm(kind === 'checkin' ? 'Record your check-in?' : 'Publish this person’s wishes publicly? This cannot be undone for people who have already seen them.')) return;
-        call(kind, {token}, result => { $('action').hidden = true; show(result.message); loadPublic(); });
+
+    function payload() {
+      readFormIntoCurrent();
+      return {
+        ownerEmail: $('ownerEmail').value.trim(),
+        practice: $('practice').checked,
+        messages: messages.map(message => ({
+          to: message.to, subject: message.subject, body: message.body, interval: message.interval
+        }))
       };
-    });
-    function loadPublic() {
-      call('public', {}, result => {
-        $('public').hidden = !result.published;
-        $('release').textContent = result.content || '';
-        if (!kind) show(result.published ? 'A release has been published.' : 'No release has been published.');
+    }
+
+    function takeSnapshot() { snapshot = JSON.stringify(payload()); }
+    function isDirty() { return JSON.stringify(payload()) !== snapshot; }
+
+    function dateLabel(ms) {
+      return new Date(ms).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+    }
+
+    function intervalText(value) {
+      if (Array.isArray(value) && value.length) return value.join(', ');
+      if (typeof value === 'string' && value.trim()) return value;
+      return '15, 30, 60';
+    }
+
+    function parseInterval(text) {
+      const days = String(text || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+      if (!days.length || days.some((day, index) => !Number.isInteger(day) || day < 1 || day > 3650 || (index && day <= days[index - 1]))) {
+        return null;
+      }
+      return days;
+    }
+
+    function step(day, rest) {
+      const paragraph = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.textContent = 'Day ' + day;
+      paragraph.append(strong, ' — ' + rest);
+      return paragraph;
+    }
+
+    function paintHappens() {
+      const steps = $('steps');
+      steps.replaceChildren();
+      const days = parseInterval($('interval').value);
+      const practice = $('practice').checked;
+      if (!days) {
+        const note = document.createElement('p');
+        note.textContent = 'Use whole days in order, like 15, 30, 60. The last day sends the message.';
+        steps.appendChild(note);
+      } else {
+        days.forEach((day, index) => {
+          const last = index === days.length - 1;
+          steps.appendChild(step(day, last
+            ? (practice ? 'if you haven\'t checked in, this comes to you.' : 'if you haven\'t checked in, this message sends.')
+            : 'we email you to check in.'));
+        });
+      }
+      const mode = $('modeLine');
+      mode.replaceChildren();
+      mode.append(practice
+        ? 'Until you say otherwise, a send comes to you. '
+        : 'A send goes to each recipient separately. ');
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'text';
+      toggle.textContent = practice ? 'Send to the recipients' : 'Send it to me instead';
+      toggle.onclick = () => {
+        $('practice').checked = !$('practice').checked;
+        paintHappens();
+      };
+      mode.appendChild(toggle);
+    }
+
+    function showCurrent(focus) {
+      const message = messages[current];
+      $('to').value = message.to || '';
+      $('subject').value = message.subject || '';
+      $('body').value = message.body || '';
+      $('interval').value = intervalText(message.interval);
+      const switcher = $('switcher');
+      switcher.replaceChildren();
+      switcher.hidden = messages.length < 2;
+      $('remove').hidden = messages.length < 2;
+      $('add').disabled = messages.length >= MAX_MESSAGES;
+      messages.forEach((item, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Message ' + (index + 1);
+        if (index === current) button.className = 'on';
+        button.onclick = () => {
+          readFormIntoCurrent();
+          current = index;
+          showCurrent(true);
+          paintHappens();
+        };
+        switcher.appendChild(button);
+      });
+      if (focus) $('to').focus();
+    }
+
+    function renderStatus(state) {
+      phase = state.phase;
+      const practice = state.practice !== false;
+      const lineEl = $('statusLine');
+      const text = $('statusText');
+      $('checkin').hidden = phase === 'unconfigured';
+      $('pause').hidden = phase !== 'armed';
+      $('checkin').textContent = phase === 'sent' ? "I'm OK — start again" : (phase === 'paused' ? 'Resume' : "I'm OK");
+      if (phase === 'unconfigured') {
+        lineEl.hidden = true;
+        return;
+      }
+      lineEl.hidden = false;
+      if (phase === 'paused') text.textContent = 'Paused. Nothing will be sent.';
+      else if (phase === 'sent') {
+        text.textContent = 'Sent on ' + dateLabel(state.sentAt) + '. Starting again cannot unsend it.';
+      } else {
+        const waiting = (state.messages || []).filter(message => !message.sent);
+        const next = waiting.reduce((best, message) => {
+          const days = Array.isArray(message.interval) ? message.interval : [];
+          const send = days[days.length - 1];
+          return send && (best == null || send < best) ? send : best;
+        }, null);
+        const when = next && state.lastCheckin ? dateLabel(state.lastCheckin + next * 86400000) : '';
+        text.textContent = when
+          ? (practice
+            ? 'Watching. Check in any time to reset the timer. Next send to you: ' + when + '.'
+            : 'Watching. Check in any time to reset the timer. Next send: ' + when + '.')
+          : 'Watching. Check in any time to reset the timer.';
+      }
+      if (!state.url) text.textContent += ' Deploy the web app so reminders can link back here.';
+    }
+
+    function render(state) {
+      $('ownerEmail').value = state.ownerEmail || '';
+      $('practice').checked = state.practice !== false;
+      messages = (state.messages && state.messages.length)
+        ? state.messages.map(message => ({
+          to: message.to, subject: message.subject, body: message.body,
+          interval: intervalText(message.interval), sent: !!message.sent
+        }))
+        : [blankMessage()];
+      if (current >= messages.length) current = 0;
+      showCurrent(false);
+      paintHappens();
+      renderStatus(state);
+      const list = $('audit');
+      list.replaceChildren();
+      (state.audit || []).slice().reverse().forEach(entry => {
+        const item = document.createElement('li');
+        item.textContent = entry;
+        list.appendChild(item);
+      });
+      takeSnapshot();
+    }
+
+    function call(action, data, success) {
+      if (busy) return;
+      busy = true;
+      google.script.run
+        .withSuccessHandler(state => { busy = false; success(state); })
+        .withFailureHandler(error => {
+          busy = false;
+          show(error && error.message ? error.message : 'Something went wrong.', true);
+        })
+        .request(action, data || {});
+    }
+
+    function requireSaved() {
+      if (!isDirty()) return true;
+      show('Save your edits first.', true);
+      return false;
+    }
+
+    $('interval').addEventListener('input', paintHappens);
+
+    $('add').onclick = () => {
+      if (messages.length >= MAX_MESSAGES) return;
+      readFormIntoCurrent();
+      messages.push(blankMessage());
+      current = messages.length - 1;
+      showCurrent(true);
+      paintHappens();
+    };
+
+    $('remove').onclick = () => {
+      readFormIntoCurrent();
+      const message = messages[current];
+      const filled = message.to || message.subject || message.body;
+      if (filled && !confirm('Remove message ' + (current + 1) + '?')) return;
+      messages.splice(current, 1);
+      if (!messages.length) messages.push(blankMessage());
+      if (current >= messages.length) current = messages.length - 1;
+      showCurrent(false);
+      paintHappens();
+    };
+
+    $('form').onsubmit = event => {
+      event.preventDefault();
+      if (!$('practice').checked && !confirm('If you miss the deadline, this will be sent to the recipients. Save and start the timer from today?')) return;
+      call('save', payload(), state => {
+        render(state);
+        show(state.message || 'Saved.');
+      });
+    };
+
+    $('test').onclick = () => {
+      if (!requireSaved()) return;
+      call('test', {}, state => {
+        render(state);
+        show(state.message || 'Preview sent.');
+      });
+    };
+
+    $('checkin').onclick = () => {
+      if (!requireSaved()) return;
+      if (phase === 'sent' && !confirm('Start the timer again? Email that already went out stays sent.')) return;
+      call('checkin', {}, state => {
+        render(state);
+        $('statusLine').classList.remove('due');
+        show(state.message || 'Checked in.');
+      });
+    };
+
+    $('pause').onclick = () => {
+      if (!requireSaved()) return;
+      call('pause', {}, state => {
+        render(state);
+        show(state.message || 'Paused.');
+      });
+    };
+
+    function watchHash() {
+      const api = window.google && google.script && google.script.url;
+      if (!api || !api.getLocation) return;
+      api.getLocation(location => {
+        const hash = String((location && location.hash) || '').replace(/^#/, '');
+        if (hash !== 'checkin') return;
+        $('statusLine').classList.add('due');
+        if (!$('checkin').hidden) $('checkin').focus();
       });
     }
-    loadPublic();
+
+    paintHappens();
+    call('status', {}, state => {
+      render(state);
+      show(state.message || '');
+      watchHash();
+    });
   </script>
 </body>
 </html>

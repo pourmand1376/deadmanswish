@@ -2,15 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const crypto = require('node:crypto');
 
 function instance(source) {
-  const props = {ADMIN_SECRET: 'a'.repeat(40)};
-  const files = new Map();
+  const props = {};
   const sent = [];
   const triggers = [];
   let mailFailures = 0;
-  let failWrite = false;
+  let succeedTimes = Infinity;
   let serial = 0;
   let now = 1700000000000;
   class Clock extends Date {
@@ -18,37 +16,19 @@ function instance(source) {
     static now() { return now; }
   }
   const context = {
-    Date: Clock, console, MimeType: {PLAIN_TEXT: 'text/plain'},
+    Date: Clock, console,
     PropertiesService: {getScriptProperties: () => ({
-      getProperty: key => props[key] || null,
-      setProperty: (key, value) => { props[key] = value; }
+      getProperty: key => (key in props ? props[key] : null),
+      setProperty: (key, value) => { props[key] = value; },
+      getKeys: () => Object.keys(props),
+      setProperties: values => { Object.assign(props, values); },
+      deleteProperties: keys => { keys.forEach(key => { delete props[key]; }); }
     })},
     LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
-    Utilities: {
-      getUuid: () => 'nonce-' + ++serial,
-      computeHmacSha256Signature: (value, key) => [...crypto.createHmac('sha256', key).update(value).digest()],
-      base64EncodeWebSafe: bytes => Buffer.from(bytes).toString('base64url')
-    },
-    DriveApp: {
-      createFile: (name, content) => {
-        const id = 'file-' + ++serial;
-        const file = {
-          getId: () => id, setContent: value => {
-            if (failWrite) throw new Error('Drive unavailable');
-            content = value;
-          },
-          getBlob: () => ({getDataAsString: () => content}), setTrashed() {}
-        };
-        files.set(id, file);
-        return file;
-      },
-      getFileById: id => {
-        if (!files.has(id)) throw new Error('missing file');
-        return files.get(id);
-      }
-    },
-    GmailApp: {sendEmail: (...args) => {
+    MailApp: {sendEmail: (...args) => {
       if (mailFailures > 0) { mailFailures--; throw new Error('Mail unavailable'); }
+      if (succeedTimes <= 0) throw new Error('Mail unavailable');
+      succeedTimes -= 1;
       sent.push(args);
     }},
     ScriptApp: {
@@ -60,22 +40,23 @@ function instance(source) {
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(source, 'utf8'), context);
-  const call = (action, data = {}) => context.request(action, data);
-  assert.throws(() => call('install', {secret: 'wrong'}), /Authentication/);
-  call('install', {secret: props.ADMIN_SECRET});
+  const call = (action, data) => context.request(action, data || {});
   const save = (extra = {}) => call('save', {
-    secret: props.ADMIN_SECRET, ownerEmail: 'owner@example.com', verifierEmail: 'trusted@example.com',
-    reminderDays: 2, inactiveDays: 5, dryRun: false, content: 'Private wishes', ...extra
+    ownerEmail: 'owner@example.com',
+    practice: false,
+    messages: [{to: 'heir@example.com', subject: 'If you are reading this', body: 'Take care of the dog.', interval: '15, 30, 60'}],
+    ...extra
   });
   return {
-    call, save, tick: () => context.tick_(), advance: days => { now += days * 86400000; }, sent, props, triggers,
-    failMail: count => { mailFailures = count; }, failDriveWrite: () => { failWrite = true; }
+    call, save, tick: () => context.tick_(), advance: days => { now += days * 86400000; },
+    sent, props, triggers,
+    failMail: count => { mailFailures = count; },
+    failAfter: count => { succeedTimes = count; },
+    allowMail: () => { mailFailures = 0; succeedTimes = Infinity; }
   };
 }
 
-function tokenFrom(message, kind) {
-  return new URL(message.match(/https:\/\/\S+/)[0]).hash.slice(kind.length + 2);
-}
+const letter = {to: 'heir@example.com', subject: 'If you are reading this', body: 'Take care of the dog.'};
 
 test('single-file bundle is up to date and serves the original HTML', () => {
   const bundle = fs.readFileSync('DeadMansWish.gs', 'utf8');
@@ -93,80 +74,172 @@ test('single-file bundle is up to date and serves the original HTML', () => {
   assert.equal(html, fs.readFileSync('Index.html', 'utf8'));
 });
 
+test('permissions are send-mail and the timer only', () => {
+  const manifest = JSON.parse(fs.readFileSync('appsscript.json', 'utf8'));
+  assert.deepEqual(manifest.oauthScopes, [
+    'https://www.googleapis.com/auth/script.send_mail',
+    'https://www.googleapis.com/auth/script.scriptapp'
+  ]);
+  const source = fs.readFileSync('Code.gs', 'utf8') + fs.readFileSync('Index.html', 'utf8');
+  assert.equal(/\b(DriveApp|DocumentApp|GmailApp)\b/.test(source), false);
+});
+
 for (const source of ['Code.gs', 'DeadMansWish.gs']) {
-test(`${source}: private content requires authentication and inactivity never publishes`, () => {
-  const app = instance(source);
-  app.save();
-  assert.equal(app.call('public').published, false);
-  assert.throws(() => app.call('preview', {secret: 'wrong'}), /Authentication/);
-  app.advance(6);
-  app.tick();
-  assert.equal(app.call('public').published, false);
-  assert.equal(app.sent.length, 2);
-  assert.throws(() => app.call('verify', {token: 'bad'}), /Invalid/);
-});
+  test(`${source}: opening the page installs one trigger and stores nothing in Drive`, () => {
+    const app = instance(source);
+    const status = app.call('status');
+    assert.equal(status.phase, 'unconfigured');
+    assert.equal(status.practice, true);
+    assert.equal(status.messages.length, 0);
+    app.call('status');
+    assert.equal(app.triggers.length, 1);
+    assert.equal(app.sent.length, 0);
+  });
 
-test(`${source}: check-in cancels verification and invalidates both capabilities`, () => {
-  const app = instance(source);
-  const status = app.save();
-  const checkin = new URL(status.checkinLink).hash.slice('#checkin='.length);
-  app.advance(6);
-  app.tick();
-  const verify = tokenFrom(app.sent[0][2], 'verify');
-  app.call('checkin', {token: checkin});
-  assert.throws(() => app.call('verify', {token: verify}), /Invalid/);
-  assert.throws(() => app.call('checkin', {token: checkin}), /Invalid/);
-  assert.equal(app.call('public').published, false);
-});
+  test(`${source}: a long letter round-trips without Drive`, () => {
+    const app = instance(source);
+    const body = 'x'.repeat(9000);
+    const status = app.save({messages: [{to: 'heir@example.com', subject: 'Long', body, interval: '30, 60'}]});
+    assert.equal(status.messages[0].body, body);
+    assert.ok(app.props.MSG0 && app.props.MSG1);
+    assert.equal(app.props.MSG0.length <= 8000, true);
+  });
 
-test(`${source}: independent confirmation publishes one snapshot, which can be revoked`, () => {
-  const app = instance(source);
-  app.save();
-  app.advance(6);
-  app.tick();
-  const verify = tokenFrom(app.sent[0][2], 'verify');
-  app.call('verify', {token: verify});
-  assert.equal(app.call('public').content, 'Private wishes');
-  assert.throws(() => app.call('verify', {token: verify}), /Invalid/);
-  assert.throws(() => app.save(), /Revoke/);
-  app.call('revoke', {secret: app.props.ADMIN_SECRET});
-  assert.equal(app.call('public').published, false);
-});
+  test(`${source}: check-ins come on every day but the last, then the letter goes once`, () => {
+    const app = instance(source);
+    app.save();
+    app.advance(15);
+    app.tick();
+    assert.equal(app.sent.length, 1);
+    assert.equal(app.sent[0][0], 'owner@example.com');
+    assert.match(app.sent[0][1], /are you OK/);
+    assert.match(app.sent[0][2], /#checkin/);
+    app.tick();
+    assert.equal(app.sent.length, 1);
+    app.advance(15);
+    app.tick();
+    assert.match(app.sent[1][2], /day 30/);
+    assert.equal(app.sent.some(mail => mail[0] === 'heir@example.com'), false);
+    app.advance(30);
+    app.tick();
+    assert.equal(app.sent[2][0], 'heir@example.com');
+    assert.equal(app.sent[2][1], letter.subject);
+    assert.equal(app.sent[2][2], letter.body);
+    assert.match(app.sent[3][1], /was sent/);
+    assert.equal(app.call('status').phase, 'sent');
+    const delivered = app.sent.length;
+    app.tick();
+    assert.equal(app.sent.length, delivered);
+  });
 
-test(`${source}: dry run and missing verifier cannot publish`, () => {
-  const app = instance(source);
-  app.save({dryRun: true});
-  app.advance(6);
-  app.tick();
-  assert.equal(app.sent.length, 0);
-  assert.throws(() => app.call('verify', {token: 'anything'}), /Invalid/);
-  app.save({dryRun: false, verifierEmail: ''});
-  app.advance(6);
-  app.tick();
-  assert.equal(app.call('public').published, false);
-  assert.throws(() => app.call('verify', {token: 'anything'}), /Invalid/);
-});
+  test(`${source}: shorter intervals send first, and a check-in resets the rest`, () => {
+    const app = instance(source);
+    app.save({messages: [
+      {to: 'early@example.com', subject: 'Early', body: 'First letter', interval: '5'},
+      {to: 'later@example.com', subject: 'Later', body: 'Second letter', interval: '3, 10'}
+    ]});
+    app.advance(3);
+    app.tick();
+    assert.deepEqual(app.sent.map(mail => mail[0]), ['owner@example.com']);
+    app.advance(2);
+    app.tick();
+    assert.equal(app.sent.filter(mail => mail[0] === 'early@example.com').length, 1);
+    assert.equal(app.sent.some(mail => mail[0] === 'later@example.com'), false);
+    app.call('checkin');
+    app.advance(10);
+    app.tick();
+    assert.equal(app.sent.filter(mail => mail[0] === 'later@example.com').length, 1);
+    assert.equal(app.call('status').messages.find(message => message.subject === 'Later').sent, true);
+  });
 
-test(`${source}: installation is authenticated and idempotent`, () => {
-  const app = instance(source);
-  app.call('install', {secret: app.props.ADMIN_SECRET});
-  assert.equal(app.triggers.length, 1);
-});
+  test(`${source}: a list of recipients each get their own email`, () => {
+    const app = instance(source);
+    app.save({messages: [{
+      to: 'a@example.com, b@example.com', subject: 'Hello', body: 'Just you.', interval: '1'
+    }]});
+    assert.equal(app.call('status').messages[0].to, 'a@example.com, b@example.com');
+    app.advance(1);
+    app.tick();
+    const letters = app.sent.filter(mail => mail[1] === 'Hello');
+    assert.deepEqual(letters.map(mail => mail[0]), ['a@example.com', 'b@example.com']);
+    assert.equal(letters.every(mail => mail[2] === 'Just you.'), true);
+    app.call('pause');
+    app.advance(5);
+    app.tick();
+    assert.equal(app.sent.filter(mail => mail[1] === 'Hello').length, 2);
+  });
 
-test(`${source}: failed delivery is retried and failed draft saves pause monitoring`, () => {
-  const app = instance(source);
-  app.save();
-  app.advance(6);
-  app.failMail(2);
-  app.tick();
-  assert.equal(app.sent.length, 0);
-  app.tick();
-  assert.equal(app.sent.length, 2);
-  const verify = tokenFrom(app.sent[0][2], 'verify');
-  app.failDriveWrite();
-  assert.throws(() => app.save({content: 'Replacement'}), /Drive unavailable/);
-  assert.throws(() => app.call('verify', {token: verify}), /Invalid/);
-  app.tick();
-  assert.equal(app.call('public').published, false);
-});
+  test(`${source}: safe mode and the test button never email recipients`, () => {
+    const app = instance(source);
+    app.save({practice: true, messages: [{
+      to: 'a@example.com, b@example.com', subject: 'Hello', body: 'Just you.', interval: '2'
+    }]});
+    const tested = app.call('test');
+    assert.equal(tested.phase, 'armed');
+    assert.deepEqual(app.sent.map(mail => mail[0]), ['owner@example.com', 'owner@example.com']);
+    assert.match(app.sent[0][1], /^\[Test\]/);
+    assert.match(app.sent[0][2], /a@example.com/);
+    assert.match(app.sent[1][2], /b@example.com/);
+    app.advance(2);
+    app.tick();
+    assert.equal(app.sent.every(mail => mail[0] === 'owner@example.com'), true);
+    assert.match(app.sent[2][1], /^\[Safe mode\]/);
+    assert.equal(app.call('status').phase, 'sent');
+  });
+
+  test(`${source}: a failed send retries the unsent recipient only`, () => {
+    const app = instance(source);
+    app.save({messages: [{
+      to: 'one@example.com, two@example.com', subject: 'Hello', body: 'A letter', interval: '2'
+    }]});
+    app.advance(2);
+    app.failAfter(1);
+    app.tick();
+    assert.deepEqual(app.sent.map(mail => mail[0]), ['one@example.com']);
+    app.allowMail();
+    app.tick();
+    assert.deepEqual(app.sent.map(mail => mail[0]), [
+      'one@example.com', 'two@example.com', 'owner@example.com'
+    ]);
+    app.tick();
+    assert.equal(app.sent.length, 3);
+  });
+
+  test(`${source}: a failed reminder is retried on the next run`, () => {
+    const app = instance(source);
+    app.save();
+    app.advance(30);
+    app.failMail(1);
+    app.tick();
+    assert.equal(app.sent.length, 0);
+    app.tick();
+    assert.equal(app.sent.length, 1);
+    app.tick();
+    assert.equal(app.sent.length, 1);
+  });
+
+  test(`${source}: setup rejects a short deadline, a bad address, and the old actions`, () => {
+    const app = instance(source);
+    assert.throws(() => app.save({messages: [{to: 'heir@example.com', subject: 'Hi', body: 'Hello', interval: '60, 15'}]}), /in order/);
+    assert.throws(() => app.save({messages: [{to: 'not-an-email', subject: 'Hi', body: 'Hello', interval: '1, 2'}]}), /invalid email/);
+    assert.throws(() => app.save({ownerEmail: 'a@b.co, c@d.co'}), /single address/);
+    assert.throws(() => app.call('checkin'), /Save your emails/);
+    assert.throws(() => app.call('import'), /Unknown action/);
+    assert.throws(() => app.call('verify'), /Unknown action/);
+    assert.throws(() => app.call('public'), /Unknown action/);
+  });
+
+  test(`${source}: an old Drive-based switch is retired without reading Drive`, () => {
+    const app = instance(source);
+    app.props.STATE = JSON.stringify({
+      config: {ownerEmail: 'owner@example.com', dryRun: false},
+      phase: 'active',
+      draftId: 'file-1',
+      verifierNonce: 'secret'
+    });
+    const status = app.call('status');
+    assert.equal(status.phase, 'unconfigured');
+    assert.equal(status.messages.length, 0);
+    assert.match(status.audit.join('\n'), /Drive is no longer used/);
+  });
 }
