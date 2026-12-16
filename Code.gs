@@ -340,7 +340,7 @@ function checkinPage_(intro, url, note) {
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0;border-collapse:separate;"><tr>' +
     '<td style="background:#2f45c8;border-radius:10px;"><a href="' + link + '" style="display:inline-block;padding:13px 26px;' + SANS_ + 'font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">Check in</a></td>' +
     '</tr></table>' +
-    '<div style="margin:18px 0 0;' + SANS_ + 'font-size:13px;line-height:1.5;color:#5b6578;">The button opens your page. Press I&#39;m OK there. You need to be signed in to the Google account that runs it.</div>',
+    '<div style="margin:18px 0 0;' + SANS_ + 'font-size:13px;line-height:1.5;color:#5b6578;">Clicking the button is enough. You need to be signed in to the Google account that runs it.</div>',
     'Only you get this reminder. Nobody else is told until a letter goes out.');
 }
 
@@ -351,7 +351,7 @@ function send_(to, subject, body, html) {
 }
 
 function checkinNote_(intro, url) {
-  return intro + '\n\nOpen your page and press I\'m OK:\n' + url +
+  return intro + '\n\nOpen this link to check in:\n' + url +
     '#checkin\n\nSign in to the Google account that owns this script.';
 }
 

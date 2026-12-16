@@ -1,16 +1,22 @@
 # Dead Man's Wish
 
-Write letters to the people you care about. Every so often, press **I'm OK**. If you stop pressing it, your letters go out by email from your own Gmail.
+[![Tests](https://github.com/pourmand1376/deadmanswish/actions/workflows/test.yml/badge.svg)](https://github.com/pourmand1376/deadmanswish/actions/workflows/test.yml)
+
+Write letters to the people you care about. Every so often, check in: click the link in the reminder email, or press **I'm OK** on the page. If you stop, your letters go out by email from your own Gmail.
 
 It starts in **test mode**, where letters come only to you. When you are ready, choose **production mode** and save, and they will go to the real people.
 
 ![The Dead Man's Wish page with a saved letter in test mode.](docs/screenshot.png)
 
-With `15, 30, 60`, you get a reminder on day 15 and day 30. If you still have not pressed **I'm OK**, the letter goes out on day 60.
+With `15, 30, 60`, you get a reminder on day 15 and day 30. If you still have not checked in, the letter goes out on day 60.
 
-The reminder is an email to you. **Check in** opens your page, where you press **I'm OK**:
+The reminder is an email to you. Click **Check in** and you are done:
 
 ![The check-in reminder email.](docs/checkin.png)
+
+The button opens your page, and you are checked in:
+
+<img src="docs/checked-in.png" width="320" alt="The page on a phone after clicking Check in, showing Checked in. The timer starts from today.">
 
 If you stop checking in, each person on your list gets an email like this:
 
@@ -20,19 +26,18 @@ This is not a legal will. Sent mail cannot be taken back. If Google locks or del
 
 ## How it compares
 
-| | Dead Man's Wish | [Dead Man's Switch](https://www.deadmansswitch.net/) | [Google Inactive Account Manager](https://myaccount.google.com/inactive) |
+| | Dead Man's Wish | [Dead Man's Switch](https://www.deadmansswitch.net/) (free) | [Google Inactive Account Manager](https://myaccount.google.com/inactive) |
 | --- | :---: | :---: | :---: |
 | You own your data | ✅ | ❌ | ✅ |
-| Free | ✅ | ❌ | ✅ |
-| Pick your own days | ✅ | ✅ | ❌ |
-| Several letters, each with its own people | ✅ | ✅ | ❌ |
+| Free | ✅ | ✅ | ✅ |
+| Sends to other people | ✅ | ❌ | ✅ |
+| Multiple people | ✅ | ❌ | ✅ |
+| Multiple messages | ✅ | ❌ | ❌ |
+| Configure your own days | ✅ | ❌ | ❌ |
 | Sent from your own email address | ✅ | ❌ | ❌ |
 | Open source | ✅ | ❌ | ❌ |
-| No account or subscription to keep up | ✅ | ❌ | ✅ |
-| Still sends if your Google account is locked | ❌ | ✅ | ✅ |
-| Using your phone counts as checking in | ❌ | ❌ | ✅ |
 
-Checked in December 2026. Dead Man's Switch is free for one message that comes only to you. More than that needs [Premium](https://www.deadmansswitch.net/pricing/). Google's option waits 3 to 18 months and sends a note, not a letter on a day you choose.
+Dead Man's Switch's free plan is one message, sent only to you, after a fixed 2 days. It is for testing. To send to other people, add more messages, or choose your days, you need [Premium](https://www.deadmansswitch.net/pricing/) at $2 a month, billed yearly. Google's option waits 3, 6, 12, or 18 months and sends one note. Checked in December 2026.
 
 ## Set it up
 
@@ -42,7 +47,7 @@ Use a personal Google account. You do not need a terminal, a secret, or a second
 2. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Only myself**. Deploy. Only that Google account can open the page, and only while it is signed in. The link in a reminder does not let the recipient in.
 3. When Google asks for permission, allow two things: **send email as you**, and **manage this script's triggers** so the hourly check can run while you are away. It does not ask to read your inbox, Drive, or Docs.
 4. Open the web app URL (the `/exec` link, not the editor's `/dev` link). Write your email, the recipients, and days such as `15, 30, 60`. The page opens in **test mode**. Press **Save**. A missed deadline emails you, not the recipients.
-5. Press **Send preview email to me** to see the letter, and **Send check-in email to me** to see the reminder with its check-in link. Both come only to you and do not change the timer. When the letters are right and you want other people to receive them, choose **production mode** at the bottom and press **Save**. Until that save, recipients get nothing. Check-in reminders include a link back to this page. You have to be signed in to this Google account to press **I'm OK**.
+5. Press **Send preview email to me** to see the letter, and **Send check-in email to me** to see the reminder with its check-in link. Both come only to you. When the letters are right and you want other people to receive them, choose **production mode** at the bottom and press **Save**. Until that save, recipients get nothing. Clicking **Check in** in a reminder checks you in, as long as you are signed in to this Google account.
 
 To change the code later, paste the new `DeadMansWish.gs` over `Code.gs`, save, then **Deploy → Manage deployments → Edit → New version → Deploy**.
 
@@ -52,7 +57,7 @@ If you deployed the older version (verifier, public page, Google Doc import), co
 
 - An interval is a list of days, like `15, 30, 60` or `3, 19, 22, 50`. Every number except the last is a day to email you, counting from your last check-in. The last number is the day that message is sent. Each message has its own interval, so a shorter one goes out before a longer one.
 - Put several addresses in Recipients, separated by commas. Each person gets a separate email and does not see the others.
-- **I'm OK** restarts the timer from today. So does saving. Checking in before a message's last day keeps that message from going out.
+- **I'm OK**, or clicking **Check in** in a reminder, restarts the timer from today. So does saving. Checking in before a message's last day keeps that message from going out.
 - **Test mode** sends due mail to you. **Production mode**, at the bottom of the page, is the only saved setting that emails the recipients. The banner shows which one is saved.
 - **Pause** stops reminders and sending until you resume. Mail that already left cannot be taken back.
 - The timer looks about once an hour, so a day is not exact to the minute.
@@ -72,11 +77,13 @@ Text is stored in the script's properties (about 400,000 characters across up to
 - Consumer Gmail can send about 100 recipients a day. A failed send is retried on the next hourly run. A recipient who already got a message is not mailed again for that attempt. Checking in starts the cycle over, so a message can be sent again on a later cycle.
 - Google controls the account, Apps Script, triggers, and quotas. An inactive-account lock, a revoked permission, or a full quota can stop delivery. See [Google's quotas](https://developers.google.com/apps-script/guides/services/quotas) and [inactive account policy](https://support.google.com/accounts/answer/12418290). Pick a deadline well inside the time Google keeps an unused account, and test the switch while you still can.
 - This cannot outlive the Google account it runs in. If the account is gone, the emails do not go out.
-- Google does not give this script a "last active" time for a personal account. The sign-in list in Gmail is only a page you can open yourself, and the Admin SDK report that includes `accounts:last_login_time` is for Workspace domain admins. Using Gmail, Drive, or your phone does not reset the timer. Press **I'm OK**.
+- Google does not give this script a "last active" time for a personal account. The sign-in list in Gmail is only a page you can open yourself, and the Admin SDK report that includes `accounts:last_login_time` is for Workspace domain admins. Using Gmail, Drive, or your phone does not reset the timer. Click the check-in link or press **I'm OK**.
 
 ## Tests
 
-From the repository root, with Node.js: `node --test tests/app.test.js`. After editing `Code.gs` or `Index.html`, run `node build-single-file.js` so `DeadMansWish.gs` stays in sync. The tests use in-memory stand-ins. They do not send real mail or prove a live deployment.
+With Node.js 24: `npm install`, then `npm test`. After editing `Code.gs` or `Index.html`, run `npm run build` so `DeadMansWish.gs` stays in sync.
+
+`tests/app.test.js` covers the server: timing, reminders, sending, and the emails. `tests/page.test.js` loads the real page in a simulated browser against the real server code. It checks that the check-in link checks you in, that Save is one click, and that previews only reach you. Both use in-memory stand-ins for Google, so they do not send real mail or prove a live deployment. GitHub Actions runs them on every push and pull request.
 
 ## License
 

@@ -1,0 +1,13 @@
+{
+  "name": "deadmanswish",
+  "private": true,
+  "description": "A dead man's switch that runs in your own Google account.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build-single-file.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

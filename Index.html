@@ -322,7 +322,8 @@
       left: 50%;
       bottom: 1.25rem;
       transform: translateX(-50%);
-      max-width: calc(100% - 2rem);
+      width: max-content;
+      max-width: calc(100vw - 2rem);
       margin: 0;
       padding: 0.7rem 1.1rem;
       border-radius: 12px;
@@ -767,6 +768,13 @@
       api.getLocation(location => {
         const hash = String((location && location.hash) || '').replace(/^#/, '');
         if (hash !== 'checkin') return;
+        if (phase === 'armed') {
+          call('checkin', {}, state => {
+            render(state);
+            show('Checked in. The timer starts from today.');
+          });
+          return;
+        }
         $('statusActions').classList.add('due');
         if (!$('statusActions').hidden) $('checkin').focus();
       });

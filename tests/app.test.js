@@ -75,6 +75,15 @@ test('single-file bundle is up to date and serves the original HTML', () => {
   assert.equal(html, fs.readFileSync('Index.html', 'utf8'));
 });
 
+test('the bundle keeps the page readable and exact', () => {
+  const bundle = fs.readFileSync('DeadMansWish.gs', 'utf8');
+  assert.match(bundle, /^\/\/ Dead Man's Wish\. Paste this whole file/);
+  assert.match(bundle, /\nconst PAGE_HTML = `<!DOCTYPE html>\n<html lang="en">\n/);
+  const { templateLiteral } = require('../build-single-file.js');
+  const tricky = 'a `tick` ${notCode} back\\slash \\` end';
+  assert.equal(vm.runInNewContext(templateLiteral(tricky)), tricky);
+});
+
 test('permissions are send-mail and the timer only', () => {
   const manifest = JSON.parse(fs.readFileSync('appsscript.json', 'utf8'));
   assert.deepEqual(manifest.oauthScopes, [
