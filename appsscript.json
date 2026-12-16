@@ -1,0 +1,11 @@
+{
+  "timeZone": "Etc/UTC",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/documents.readonly",
+    "https://mail.google.com/",
+    "https://www.googleapis.com/auth/script.scriptapp"
+  ]
+}

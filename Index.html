@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #202b30; }
+    h1, h2 { line-height: 1.2; } section { border-top: 1px solid #ccd5d8; margin-top: 2rem; padding-top: 1rem; }
+    label { display: block; margin: 1rem 0; } input, textarea { box-sizing: border-box; width: 100%; padding: .6rem; font: inherit; }
+    input[type=checkbox] { width: auto; } textarea { min-height: 18rem; } button { padding: .6rem 1rem; margin: .25rem .25rem .25rem 0; cursor: pointer; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; } .notice { background: #eef4f3; padding: 1rem; } [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Dead Man's Wish</h1>
+  <p id="message" role="status" class="notice">Loading…</p>
+  <section id="public" hidden>
+    <h2>Published wishes</h2>
+    <pre id="release"></pre>
+  </section>
+  <section id="action" hidden>
+    <h2 id="actionTitle"></h2>
+    <p id="actionDescription"></p>
+    <button id="actionButton" type="button"></button>
+  </section>
+  <section>
+    <h2>Owner setup</h2>
+    <p>Only the owner should sign in. Your secret grants full control of this instance; never share it.</p>
+    <label>Owner secret <input id="secret" type="password" autocomplete="off"></label>
+    <button id="login" type="button">Open setup wizard</button>
+  </section>
+  <section id="wizard" hidden>
+    <h2>1. Monitoring</h2>
+    <label>Your email <input id="ownerEmail" type="email" required></label>
+    <label>Independent verifier's email (required for release) <input id="verifierEmail" type="email"></label>
+    <label>Optional publication notification email <input id="notifyEmail" type="email"></label>
+    <label>Reminder interval in days <input id="reminderDays" type="number" min="1" max="3650" value="30"></label>
+    <label>Days of inactivity before verification <input id="inactiveDays" type="number" min="1" max="3650" value="90"></label>
+    <label><input id="dryRun" type="checkbox" checked> Dry run: do not send mail or publish</label>
+    <h2>2. Private content</h2>
+    <p>Plain text only. Save a copy elsewhere too. Nothing is published until the verifier explicitly confirms.</p>
+    <label>Wishes, letters, or document text <textarea id="content" maxlength="50000"></textarea></label>
+    <label>Import text from a Google Doc by ID <input id="documentId" autocomplete="off"></label>
+    <button id="import" type="button">Import into editor</button>
+    <h2>3. Review and activate</h2>
+    <button id="preview" type="button">Preview editor content</button>
+    <button id="save" type="button">Save and restart monitoring</button>
+    <button id="revoke" type="button">Revoke published release</button>
+    <h3>Preview</h3><pre id="previewText"></pre>
+    <h3>Instance status</h3><pre id="status"></pre>
+    <h3>Current check-in link</h3><p id="checkinLink"></p>
+    <h3>Recent audit events</h3><pre id="audit"></pre>
+  </section>
+  <script>
+    const $ = id => document.getElementById(id);
+    let secret = '';
+    function show(message) { $('message').textContent = message; }
+    function call(action, data, success) {
+      google.script.run.withSuccessHandler(success).withFailureHandler(e => show(e.message || 'Request failed.')).request(action, data);
+    }
+    function render(state) {
+      const c = state.config || {};
+      ['ownerEmail', 'verifierEmail', 'notifyEmail'].forEach(id => $(id).value = c[id] || '');
+      $('reminderDays').value = c.reminderDays || 30;
+      $('inactiveDays').value = c.inactiveDays || 90;
+      $('dryRun').checked = c.dryRun !== false;
+      $('content').value = state.content || '';
+      $('status').textContent = state.phase + ' · last check-in: ' + new Date(state.lastCheckin).toLocaleString();
+      $('audit').textContent = (state.audit || []).join('\n');
+      $('checkinLink').textContent = state.checkinLink;
+      $('wizard').hidden = false;
+    }
+    $('login').onclick = () => {
+      secret = $('secret').value;
+      call('install', {secret}, () => call('status', {secret}, state => {
+        $('secret').value = ''; render(state); show('Setup unlocked.');
+      }));
+    };
+    $('save').onclick = () => {
+      if (!confirm('Save these settings and restart the inactivity clock? Outstanding links will be invalidated.')) return;
+      const data = {secret, dryRun: $('dryRun').checked};
+      ['ownerEmail', 'verifierEmail', 'notifyEmail', 'reminderDays', 'inactiveDays', 'content'].forEach(id => data[id] = $(id).value);
+      call('save', data, state => { render(state); show('Settings saved.'); });
+    };
+    $('preview').onclick = () => { $('previewText').textContent = $('content').value; };
+    $('import').onclick = () => call('import', {secret, documentId: $('documentId').value}, result => {
+      $('content').value = result.content; show('Document imported into the editor; save to keep it.');
+    });
+    $('revoke').onclick = () => {
+      if (confirm('Remove the public release and restart monitoring? Copies already viewed cannot be recalled.')) {
+        call('revoke', {secret}, state => { render(state); show('Release revoked.'); });
+      }
+    };
+    let kind = '';
+    google.script.url.getLocation(location => {
+      const fragment = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      kind = fragment.has('checkin') ? 'checkin' : fragment.has('verify') ? 'verify' : '';
+      if (!kind) return;
+      const token = fragment.get(kind);
+      $('action').hidden = false;
+      $('actionTitle').textContent = kind === 'checkin' ? 'Confirm check-in' : 'Independent death verification';
+      $('actionDescription').textContent = kind === 'checkin'
+        ? 'Click to record your check-in and cancel any pending verification.'
+        : 'Inactivity is not proof of death. Independently confirm the person has died before proceeding. This action publishes their private content for everyone to see. Do not proceed if uncertain.';
+      $('actionButton').textContent = kind === 'checkin' ? 'Check in' : 'I independently confirm the death and authorize publication';
+      $('actionButton').onclick = () => {
+        if (!confirm(kind === 'checkin' ? 'Record your check-in?' : 'Publish this person’s wishes publicly? This cannot be undone for people who have already seen them.')) return;
+        call(kind, {token}, result => { $('action').hidden = true; show(result.message); loadPublic(); });
+      };
+    });
+    function loadPublic() {
+      call('public', {}, result => {
+        $('public').hidden = !result.published;
+        $('release').textContent = result.content || '';
+        if (!kind) show(result.published ? 'A release has been published.' : 'No release has been published.');
+      });
+    }
+    loadPublic();
+  </script>
+</body>
+</html>
