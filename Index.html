@@ -72,50 +72,7 @@
     #message { margin: 0 0 0.9rem; color: var(--me); font-weight: 650; }
     #message.warn { color: #9a3412; }
     #message.error { color: #9f1239; }
-    fieldset {
-      margin: 0;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--paper);
-      padding: 0.95rem 1rem 1rem;
-    }
-    fieldset.is-live { border-color: #e7c49a; background: #fffaf4; }
-    legend { font-weight: 700; padding: 0 0.2rem; }
-    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.35rem; }
-    .choice {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0.65rem;
-      align-items: start;
-      margin: 0;
-      border: 2px solid var(--line);
-      border-radius: 8px;
-      background: white;
-      padding: 0.8rem 0.85rem;
-      cursor: pointer;
-      font-weight: 400;
-      text-align: left;
-    }
-    .choice.selected { border-color: var(--me); background: var(--me-bg); }
-    fieldset.is-live .choice.selected { border-color: var(--them); background: var(--them-bg); }
-    .choice input { margin-top: 0.25rem; accent-color: var(--me); }
-    fieldset.is-live .choice input { accent-color: var(--them); }
-    .choice-title { display: block; font-weight: 700; }
-    .choice-copy { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.92rem; }
-    .mode-state { margin: 0.85rem 0 0; }
-    .badge {
-      display: inline-block;
-      margin-right: 0.35rem;
-      border-radius: 999px;
-      padding: 0.1rem 0.55rem;
-      font-size: 0.82rem;
-      font-weight: 700;
-      background: var(--me-bg);
-      color: var(--me);
-    }
-    .badge.warn { background: #ffedd5; color: #9a3412; }
     .sheet {
-      margin-top: 0.9rem;
       background: var(--paper);
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -152,7 +109,29 @@
     }
     body.picking-them .steps { border-left-color: var(--them); }
     .steps li { margin: 0.28rem 0; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-top: 1.1rem; }
+    .mode {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.4rem;
+      align-items: center;
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+    }
+    .mode label {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      margin: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode input { width: auto; margin: 0; accent-color: var(--me); }
+    body.picking-them .mode input { accent-color: var(--them); }
+    .mode label.on { color: var(--me); }
+    body.picking-them .mode label.on { color: var(--them); }
+    #modeText { color: #9a3412; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin-top: 0.9rem; }
     button.save {
       border: 0;
       border-radius: 6px;
@@ -170,7 +149,6 @@
     @media (max-width: 700px) {
       .bar { flex-direction: column; align-items: flex-start; }
       .banner { text-align: left; }
-      .choices { grid-template-columns: 1fr; }
       textarea { min-height: 9rem; }
     }
   </style>
@@ -190,27 +168,6 @@
   <main>
     <p id="message" role="status" hidden></p>
     <form id="form">
-      <fieldset id="delivery">
-        <legend>Where a due message goes</legend>
-        <div class="choices">
-          <label class="choice">
-            <input type="radio" name="delivery" value="me" checked>
-            <span>
-              <span class="choice-title">Comes to you</span>
-              <span class="choice-copy">Practice, and where a new message starts. You receive it. The recipients do not.</span>
-            </span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="delivery" value="them">
-            <span>
-              <span class="choice-title">Goes to the recipients</span>
-              <span class="choice-copy">The only setting that emails them. Each address gets its own copy, and they do not see each other.</span>
-            </span>
-          </label>
-        </div>
-        <p class="mode-state"><span id="modeBadge" class="badge"></span><span id="modeText"></span></p>
-      </fieldset>
-
       <section class="sheet">
         <div id="switcher" class="switcher" hidden></div>
         <label class="field">Days after your last check-in
@@ -231,14 +188,25 @@
         <label class="field">Your email
           <input id="ownerEmail" type="email" autocomplete="email" required>
         </label>
-        <p class="hint">Reminders, previews, and practice mail come here.</p>
-        <div class="actions">
-          <button id="save" class="save" type="submit">Save: mail comes to me</button>
-          <button id="test" class="preview" type="button">Send a preview to me</button>
-        </div>
+        <p class="hint">Reminders come here.</p>
         <div class="tools">
           <button id="add" type="button">Add a message</button>
           <button id="remove" type="button" hidden>Remove this message</button>
+        </div>
+        <div id="delivery" class="mode">
+          <label>
+            <input type="radio" name="delivery" value="me" checked>
+            Test mode
+          </label>
+          <label>
+            <input type="radio" name="delivery" value="them">
+            Production mode
+          </label>
+          <span id="modeText"></span>
+        </div>
+        <div class="actions">
+          <button id="save" class="save" type="submit">Save</button>
+          <button id="test" class="preview" type="button">Send a preview to me</button>
         </div>
       </section>
     </form>
@@ -316,31 +284,10 @@
     function paint() {
       const them = sendingToThem();
       document.body.classList.toggle('picking-them', them);
-      $('delivery').classList.toggle('is-live', them);
-      document.querySelectorAll('.choice').forEach(label => {
-        label.classList.toggle('selected', label.querySelector('input').checked);
+      document.querySelectorAll('.mode label').forEach(label => {
+        label.classList.toggle('on', label.querySelector('input').checked);
       });
-      $('save').textContent = them ? 'Save: mail goes to them' : 'Save: mail comes to me';
-
-      const badge = $('modeBadge');
-      badge.textContent = them ? 'Goes to them' : 'Comes to you';
-      const unsaved = savedPractice === null || savedPractice === them;
-      let text;
-      if (savedPractice === null) {
-        text = them
-          ? 'Not saved. Recipients get nothing until you save with this selected.'
-          : 'Not saved yet. Leave this selected and recipients are never emailed.';
-      } else if (them && savedPractice) {
-        text = 'Not in effect. It still comes to you. Save this if the recipients should get it.';
-      } else if (!them && savedPractice === false) {
-        text = 'Not in effect. It is still set to email the recipients. Save this to stop that.';
-      } else if (them) {
-        text = 'In effect. If you miss the last day, each recipient gets a separate email.';
-      } else {
-        text = 'In effect. A due message comes to you. Recipients are not emailed.';
-      }
-      badge.classList.toggle('warn', them || unsaved && savedPractice === false);
-      $('modeText').textContent = text;
+      $('modeText').textContent = savedPractice !== null && savedPractice === them ? 'Not saved' : '';
 
       const steps = $('steps');
       steps.replaceChildren();
@@ -356,9 +303,7 @@
         const strong = document.createElement('strong');
         const last = index === days.length - 1;
         strong.textContent = 'Day ' + day;
-        item.append(strong, document.createTextNode(last
-          ? (them ? ' — the message goes to each recipient.' : ' — the message comes to you. Recipients get nothing.')
-          : ' — a reminder comes to you.'));
+        item.append(strong, document.createTextNode(last ? ' — send' : ' — reminder'));
         steps.appendChild(item);
       });
     }
@@ -419,9 +364,7 @@
           return send && (best == null || send < best) ? send : best;
         }, null);
         const when = next && state.lastCheckin ? ' on ' + dateLabel(state.lastCheckin + next * 86400000) : '';
-        text.textContent = practice
-          ? 'Saved: comes to you' + when + '. Recipients are not emailed.'
-          : 'Saved: goes to the recipients' + when + '. Check in if you want to stop that.';
+        text.textContent = (practice ? 'Test mode' : 'Production mode') + when;
       }
       if (!state.url) text.textContent += ' Deploy the web app so reminders can link back here.';
     }
@@ -499,14 +442,12 @@
     $('form').onsubmit = event => {
       event.preventDefault();
       const them = sendingToThem();
-      if (them && !confirm('Save as live? If you miss the last day, each recipient gets a separate email. The timer starts from today.')) return;
-      if (!them && savedPractice === false && !confirm('Save as practice? Recipients will not be emailed. The timer starts from today.')) return;
+      if (them && !confirm('Save in production mode?')) return;
+      if (!them && savedPractice === false && !confirm('Save in test mode?')) return;
       call('save', payload(), state => {
         render(state);
         const live = state.practice === false;
-        show(live
-          ? 'Saved as live. If you miss the last day, each recipient gets a separate email.'
-          : 'Saved as practice. Due mail comes to you. Recipients get nothing.', false, live);
+        show(live ? 'Saved in production mode.' : 'Saved in test mode.', false, live);
       });
     };
 

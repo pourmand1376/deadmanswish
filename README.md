@@ -2,9 +2,9 @@
 
 Letters that wait, then go out from your own Gmail if you stop checking in. You write them on a private page in your Google account. No other company holds the text, and nothing here has a subscription that can lapse and release it.
 
-A new letter starts on **Comes to you**. Miss the deadline and the email arrives in your inbox, so you can read what would have been sent. **Goes to the recipients** is the only saved setting that emails other people, and choosing it does nothing until you save. Each letter has its own days and its own addresses. Each address gets its own copy.
+A new letter starts in **test mode**. Miss the deadline and the email arrives in your inbox. **Production mode** is the only saved setting that emails other people, and choosing it does nothing until you save. Each letter has its own days and its own addresses. Each address gets its own copy.
 
-![A saved Dead Man's Wish letter in practice. Day 60 comes to you, and the recipients are not emailed.](docs/screenshot.png)
+![A saved Dead Man's Wish letter in test mode.](docs/screenshot.png)
 
 The date in the picture is an example. A check-in on 16 December 2026 with `15, 30, 60` sends on 14 February 2027. The clock starts from the day you save or press **I'm OK**.
 
@@ -35,10 +35,10 @@ A computer you keep running can send from a mailbox that is not this Gmail accou
 Use a personal Google account. You do not need a terminal, a secret, or a second file.
 
 1. Open [DeadMansWish.gs](DeadMansWish.gs), select all of it, and copy. At [script.google.com](https://script.google.com/), create a project, replace everything in `Code.gs` with what you copied, and save.
-2. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Only myself**. Deploy.
+2. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Only myself**. Deploy. Only that Google account can open the page, and only while it is signed in. The link in a reminder does not let the recipient in.
 3. When Google asks for permission, allow two things: **send email as you**, and **manage this script's triggers** so the hourly check can run while you are away. It does not ask to read your inbox, Drive, or Docs.
-4. Open the web app URL (the `/exec` link, not the editor's `/dev` link). Write your email, the recipients, and days such as `15, 30, 60`. The page opens on **Comes to you**. Press **Save: mail comes to me**. A missed deadline emails you, not the recipients.
-5. Press **Send a preview to me** and read what arrives. When the letters are right and you want other people to receive them, choose **Goes to the recipients** and press **Save: mail goes to them**. Until that save, recipients get nothing. Check-in reminders include a link back to this page. You have to be signed in to this Google account to press **I'm OK**.
+4. Open the web app URL (the `/exec` link, not the editor's `/dev` link). Write your email, the recipients, and days such as `15, 30, 60`. The page opens in **test mode**. Press **Save**. A missed deadline emails you, not the recipients.
+5. Press **Send a preview to me** and read what arrives. When the letters are right and you want other people to receive them, choose **production mode** at the bottom and press **Save**. Until that save, recipients get nothing. Check-in reminders include a link back to this page. You have to be signed in to this Google account to press **I'm OK**.
 
 To change the code later, paste the new `DeadMansWish.gs` over `Code.gs`, save, then **Deploy → Manage deployments → Edit → New version → Deploy**.
 
@@ -49,7 +49,7 @@ If you deployed the older version (verifier, public page, Google Doc import), co
 - An interval is a list of days, like `15, 30, 60` or `3, 19, 22, 50`. Every number except the last is a day to email you, counting from your last check-in. The last number is the day that message is sent. Each message has its own interval, so a shorter one goes out before a longer one.
 - Put several addresses in Recipients, separated by commas. Each person gets a separate email and does not see the others.
 - **I'm OK** restarts the timer from today. So does saving. Checking in before a message's last day keeps that message from going out.
-- **Comes to you** is the safe setting: due mail arrives in your inbox. **Goes to the recipients** is the only saved setting that emails them. The banner under the title shows which one is actually saved.
+- **Test mode** sends due mail to you. **Production mode**, at the bottom of the page, is the only saved setting that emails the recipients. The banner shows which one is saved.
 - **Pause** stops reminders and sending until you resume. Mail that already left cannot be taken back.
 - The timer looks about once an hour, so a day is not exact to the minute.
 - Recipients see the letter coming from your Gmail address, with the subject and message you wrote.
@@ -61,7 +61,7 @@ Sending mail is the only access to your account data. The script uses `MailApp`,
 - `https://www.googleapis.com/auth/script.send_mail`
 - `https://www.googleapis.com/auth/script.scriptapp`
 
-Text is stored in the script's properties (about 400,000 characters across up to 20 emails), not in Drive. Anyone who can edit the script project can read it. Don't share the project. Deploy the web app so only you can open it — the page has no password.
+Text is stored in the script's properties (about 400,000 characters across up to 20 emails), not in Drive. The page has no password because Google already limits it to the account that deployed it. Don't share the script project: an editor can read the stored letters without opening the page.
 
 ## Limits
 

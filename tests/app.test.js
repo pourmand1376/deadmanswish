@@ -57,6 +57,7 @@ function instance(source) {
 }
 
 const letter = {to: 'heir@example.com', subject: 'If you are reading this', body: 'Take care of the dog.'};
+function mail(entry) { return entry[0]; }
 
 test('single-file bundle is up to date and serves the original HTML', () => {
   const bundle = fs.readFileSync('DeadMansWish.gs', 'utf8');
@@ -80,6 +81,8 @@ test('permissions are send-mail and the timer only', () => {
     'https://www.googleapis.com/auth/script.send_mail',
     'https://www.googleapis.com/auth/script.scriptapp'
   ]);
+  assert.equal(manifest.webapp.access, 'MYSELF');
+  assert.equal(manifest.webapp.executeAs, 'USER_DEPLOYING');
   const source = fs.readFileSync('Code.gs', 'utf8') + fs.readFileSync('Index.html', 'utf8');
   assert.equal(/\b(DriveApp|DocumentApp|GmailApp)\b/.test(source), false);
 });
@@ -111,21 +114,24 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     app.advance(15);
     app.tick();
     assert.equal(app.sent.length, 1);
-    assert.equal(app.sent[0][0], 'owner@example.com');
-    assert.match(app.sent[0][1], /are you OK/);
-    assert.match(app.sent[0][2], /#checkin/);
+    assert.equal(mail(app.sent[0]).to, 'owner@example.com');
+    assert.match(mail(app.sent[0]).subject, /are you OK/);
+    assert.match(mail(app.sent[0]).body, /#checkin/);
     app.tick();
     assert.equal(app.sent.length, 1);
     app.advance(15);
     app.tick();
-    assert.match(app.sent[1][2], /day 30/);
-    assert.equal(app.sent.some(mail => mail[0] === 'heir@example.com'), false);
+    assert.match(mail(app.sent[1]).body, /day 30/);
+    assert.equal(app.sent.some(entry => mail(entry).to === 'heir@example.com'), false);
     app.advance(30);
     app.tick();
-    assert.equal(app.sent[2][0], 'heir@example.com');
-    assert.equal(app.sent[2][1], letter.subject);
-    assert.equal(app.sent[2][2], letter.body);
-    assert.match(app.sent[3][1], /was sent/);
+    assert.equal(mail(app.sent[2]).to, 'heir@example.com');
+    assert.equal(mail(app.sent[2]).subject, letter.subject);
+    assert.equal(mail(app.sent[2]).body, letter.body);
+    assert.match(mail(app.sent[2]).htmlBody, /Dead Man&#39;s Wish/);
+    assert.match(mail(app.sent[2]).htmlBody, /If you are reading this/);
+    assert.match(mail(app.sent[2]).htmlBody, /Take care of the dog\./);
+    assert.match(mail(app.sent[3]).subject, /was sent/);
     assert.equal(app.call('status').phase, 'sent');
     const delivered = app.sent.length;
     app.tick();
@@ -140,15 +146,15 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     ]});
     app.advance(3);
     app.tick();
-    assert.deepEqual(app.sent.map(mail => mail[0]), ['owner@example.com']);
+    assert.deepEqual(app.sent.map(entry => mail(entry).to), ['owner@example.com']);
     app.advance(2);
     app.tick();
-    assert.equal(app.sent.filter(mail => mail[0] === 'early@example.com').length, 1);
-    assert.equal(app.sent.some(mail => mail[0] === 'later@example.com'), false);
+    assert.equal(app.sent.filter(entry => mail(entry).to === 'early@example.com').length, 1);
+    assert.equal(app.sent.some(entry => mail(entry).to === 'later@example.com'), false);
     app.call('checkin');
     app.advance(10);
     app.tick();
-    assert.equal(app.sent.filter(mail => mail[0] === 'later@example.com').length, 1);
+    assert.equal(app.sent.filter(entry => mail(entry).to === 'later@example.com').length, 1);
     assert.equal(app.call('status').messages.find(message => message.subject === 'Later').sent, true);
   });
 
@@ -160,13 +166,14 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     assert.equal(app.call('status').messages[0].to, 'a@example.com, b@example.com');
     app.advance(1);
     app.tick();
-    const letters = app.sent.filter(mail => mail[1] === 'Hello');
-    assert.deepEqual(letters.map(mail => mail[0]), ['a@example.com', 'b@example.com']);
-    assert.equal(letters.every(mail => mail[2] === 'Just you.'), true);
+    const letters = app.sent.filter(entry => mail(entry).subject === 'Hello');
+    assert.deepEqual(letters.map(entry => mail(entry).to), ['a@example.com', 'b@example.com']);
+    assert.equal(letters.every(entry => mail(entry).body === 'Just you.'), true);
+    assert.match(mail(letters[0]).htmlBody, /Just you\./);
     app.call('pause');
     app.advance(5);
     app.tick();
-    assert.equal(app.sent.filter(mail => mail[1] === 'Hello').length, 2);
+    assert.equal(app.sent.filter(entry => mail(entry).subject === 'Hello').length, 2);
   });
 
   test(`${source}: safe mode and the test button never email recipients`, () => {
@@ -176,14 +183,15 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     }]});
     const tested = app.call('test');
     assert.equal(tested.phase, 'armed');
-    assert.deepEqual(app.sent.map(mail => mail[0]), ['owner@example.com', 'owner@example.com']);
-    assert.match(app.sent[0][1], /^\[Test\]/);
-    assert.match(app.sent[0][2], /a@example.com/);
-    assert.match(app.sent[1][2], /b@example.com/);
+    assert.deepEqual(app.sent.map(entry => mail(entry).to), ['owner@example.com', 'owner@example.com']);
+    assert.equal(mail(app.sent[0]).subject, 'Hello');
+    assert.match(mail(app.sent[0]).body, /a@example.com/);
+    assert.match(mail(app.sent[0]).htmlBody, /Test mode/);
+    assert.match(mail(app.sent[1]).body, /b@example.com/);
     app.advance(2);
     app.tick();
-    assert.equal(app.sent.every(mail => mail[0] === 'owner@example.com'), true);
-    assert.match(app.sent[2][1], /^\[Safe mode\]/);
+    assert.equal(app.sent.every(entry => mail(entry).to === 'owner@example.com'), true);
+    assert.match(mail(app.sent[2]).htmlBody, /Test mode\. Not sent to a@example.com/);
     assert.equal(app.call('status').phase, 'sent');
   });
 
@@ -195,10 +203,10 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     app.advance(2);
     app.failAfter(1);
     app.tick();
-    assert.deepEqual(app.sent.map(mail => mail[0]), ['one@example.com']);
+    assert.deepEqual(app.sent.map(entry => mail(entry).to), ['one@example.com']);
     app.allowMail();
     app.tick();
-    assert.deepEqual(app.sent.map(mail => mail[0]), [
+    assert.deepEqual(app.sent.map(entry => mail(entry).to), [
       'one@example.com', 'two@example.com', 'owner@example.com'
     ]);
     app.tick();
@@ -216,6 +224,17 @@ for (const source of ['Code.gs', 'DeadMansWish.gs']) {
     assert.equal(app.sent.length, 1);
     app.tick();
     assert.equal(app.sent.length, 1);
+  });
+
+  test(`${source}: a letter is an html page and escapes the message`, () => {
+    const app = instance(source);
+    app.save({messages: [{to: 'heir@example.com', subject: 'A <b> & "c"', body: 'Line\n<tag>', interval: '1'}]});
+    app.advance(1);
+    app.tick();
+    const page = mail(app.sent.find(entry => mail(entry).to === 'heir@example.com')).htmlBody;
+    assert.match(page, /A &lt;b&gt; &amp; &quot;c&quot;/);
+    assert.match(page, /Line<br>&lt;tag&gt;/);
+    assert.equal(/<b>|<tag>/.test(page), false);
   });
 
   test(`${source}: setup rejects a short deadline, a bad address, and the old actions`, () => {

@@ -233,11 +233,9 @@ function save_(state, data) {
   state.lastCheckin = Date.now();
   state.nudged = [];
   state.sentAt = 0;
-  audit_(state, state.practice
-    ? 'Saved in safe mode. The timer starts from today.'
-    : 'Saved. The timer starts from today. Each message goes out on its own last day.');
+  audit_(state, state.practice ? 'Saved in test mode.' : 'Saved in production mode.');
   writeState_(state);
-  return withMessage_(state, 'Saved. The timer starts from today.');
+  return withMessage_(state, state.practice ? 'Saved in test mode.' : 'Saved in production mode.');
 }
 
 function checkin_(state) {
@@ -271,17 +269,45 @@ function testSend_(state) {
   if (!messages.length) throw new Error('Add at least one email.');
   messages.forEach(message => {
     people_(message).forEach(person => {
-      send_(state.ownerEmail, '[Test] ' + message.subject,
-        'Test only. This was sent to you, not to ' + person + '.\n\n' + message.body);
+      const note = 'Test mode. Not sent to ' + person + '.';
+      send_(state.ownerEmail, message.subject, note + '\n\n' + message.body,
+        letterPage_(message.subject, message.body, note));
     });
   });
-  audit_(state, 'Test emailed to you.');
+  audit_(state, 'Preview sent to you.');
   writeState_(state);
   return withMessage_(state, 'Test sent to ' + state.ownerEmail + '.');
 }
 
-function send_(to, subject, body) {
-  MailApp.sendEmail(to, subject, body);
+function escapeHtml_(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function letterPage_(subject, body, note) {
+  const noteRow = note
+    ? '<tr><td style="padding:16px 28px 0;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;color:#0c6b58;">' + escapeHtml_(note) + '</td></tr>'
+    : '';
+  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#e7eef3;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e7eef3;border-collapse:collapse;">' +
+    '<tr><td style="background:#142033;padding:18px 24px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:18px;line-height:1.3;font-weight:700;color:#ffffff;">Dead Man&#39;s Wish</td></tr>' +
+    '<tr><td style="padding:24px 16px 36px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:10px;border-collapse:separate;">' +
+    noteRow +
+    '<tr><td style="padding:24px 28px 6px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#142033;">' + escapeHtml_(subject) + '</td></tr>' +
+    '<tr><td style="padding:8px 28px 28px;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#142033;">' +
+    escapeHtml_(body).replace(/\n/g, '<br>') +
+    '</td></tr></table></td></tr></table></body></html>';
+}
+
+function send_(to, subject, body, html) {
+  const message = {to: to, subject: subject, body: body};
+  if (html) message.htmlBody = html;
+  MailApp.sendEmail(message);
 }
 
 function checkinNote_(intro) {
@@ -319,10 +345,11 @@ function deliver_(state, messages, index) {
     for (; cursor < people.length; cursor++) {
       const person = people[cursor];
       if (practice) {
-        send_(state.ownerEmail, '[Safe mode] ' + message.subject,
-          'Safe mode is on, so this came to you instead of ' + person + '.\n\n' + message.body);
+        const note = 'Test mode. Not sent to ' + person + '.';
+        send_(state.ownerEmail, message.subject, note + '\n\n' + message.body,
+          letterPage_(message.subject, message.body, note));
       } else {
-        send_(person, message.subject, message.body);
+        send_(person, message.subject, message.body, letterPage_(message.subject, message.body));
       }
       message.deliverIndex = cursor + 1;
       writeMessages_(messages);
@@ -335,7 +362,7 @@ function deliver_(state, messages, index) {
   message.sent = true;
   message.deliverIndex = 0;
   writeMessages_(messages);
-  audit_(state, practice ? 'Safe mode sent a message to you.' : 'A message was sent to its recipients.');
+  audit_(state, practice ? 'Test mode sent a message to you.' : 'A message was sent to its recipients.');
   writeState_(state);
   return true;
 }
@@ -343,14 +370,10 @@ function deliver_(state, messages, index) {
 function notice_(state, practice, done) {
   try {
     send_(state.ownerEmail,
-      practice ? "Dead Man's Wish: safe mode delivered a message" : "Dead Man's Wish: a message was sent",
+      practice ? "Dead Man's Wish: test mode" : "Dead Man's Wish: a message was sent",
       done
-        ? (practice
-          ? 'Safe mode sent every due message to you, not to the recipients. Send to the recipients when you mean it, then press I\'m OK.'
-          : 'Your due messages were sent, each recipient separately. Press I\'m OK to start again. That cannot unsend mail.')
-        : (practice
-          ? 'Safe mode sent the messages that were due to you. Others are still waiting for their own day.'
-          : 'The messages that were due have been sent. Others are still waiting. Check in any time to reset the timer.'));
+        ? (practice ? 'Test mode. Nothing went to the recipients.' : 'Sent. Press I\'m OK to start again.')
+        : (practice ? 'Test mode. Some messages are still waiting.' : 'Sent what was due. Others are still waiting.'));
   } catch (e) {
     console.error('Owner notice failed: ' + e);
   }
